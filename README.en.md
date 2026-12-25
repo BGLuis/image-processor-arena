@@ -174,7 +174,7 @@ Both servers validate `op`, the formats (including the source format of `decode`
 | Situation | Response |
 |---|---|
 | Body above `max_body_bytes` (default 256 MiB, `ARENA_MAX_BODY_BYTES`) | **413** |
-| PAM with `WIDTH*HEIGHT` above `max_pixels` (default 40 MP, `ARENA_MAX_PIXELS`), or a declared raster larger than the body | **400**, without allocating the raster |
+| Image (PAM or compressed, read from the header) above `max_pixels` (default 40 MP, `ARENA_MAX_PIXELS`), or a PAM whose declared raster is larger than the body | **400**, without allocating the raster |
 | Invalid format, mode, `q` or `effort`; unsupported combination (`avif` lossless); corrupt file | **400** |
 | JPEG with a side above 65,535 px, WebP with a side above 16,383 px | **400** |
 | Real encoder failure | 500 |

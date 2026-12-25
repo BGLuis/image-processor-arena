@@ -195,7 +195,7 @@ Os dois servidores validam `op`, formato (inclusive o de origem em `decode` e `t
 | Situação | Resposta |
 |---|---|
 | Corpo acima de `max_body_bytes` (padrão 256 MiB, `ARENA_MAX_BODY_BYTES`) | **413** |
-| PAM com `WIDTH*HEIGHT` acima de `max_pixels` (padrão 40 MP, `ARENA_MAX_PIXELS`), ou raster declarado maior que o corpo | **400**, sem alocar o raster |
+| Imagem (PAM ou comprimida, pelo cabeçalho) acima de `max_pixels` (padrão 40 MP, `ARENA_MAX_PIXELS`), ou PAM com raster declarado maior que o corpo | **400**, sem alocar o raster |
 | Formato, modo, `q` ou `effort` inválido; combinação não suportada (`avif` lossless); arquivo corrompido | **400** |
 | JPEG com lado acima de 65.535 px, WebP com lado acima de 16.383 px | **400** |
 | Falha real do encoder | 500 |

@@ -364,7 +364,7 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 
 	case "decode":
 		start := time.Now()
-		pamImg, err := codec.Decode(bytes.NewReader(body), req.from, req.fromImpl)
+		pamImg, err := codec.DecodeLimit(bytes.NewReader(body), req.from, srvLimits.maxPixels, req.fromImpl)
 		if err != nil {
 			http.Error(w, fmt.Sprintf("Decode error: %v", err), http.StatusBadRequest)
 			return
@@ -382,7 +382,7 @@ func handleRun(w http.ResponseWriter, r *http.Request) {
 
 	case "transcode":
 		startDec := time.Now()
-		pamImg, err := codec.Decode(bytes.NewReader(body), req.from, req.fromImpl)
+		pamImg, err := codec.DecodeLimit(bytes.NewReader(body), req.from, srvLimits.maxPixels, req.fromImpl)
 		if err != nil {
 			http.Error(w, fmt.Sprintf("Decode error: %v", err), http.StatusBadRequest)
 			return

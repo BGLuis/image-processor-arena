@@ -251,8 +251,14 @@ func encoderInput(pamImg *pam.Image) image.Image {
 	return nrgba
 }
 
-// Decode decodes a compressed image into a Netpbm PAM image.
+// Decode decodes a compressed image into a Netpbm PAM image, accepting up to pam.DefaultMaxPixels pixels.
 func Decode(r io.Reader, format string, impl ...string) (*pam.Image, error) {
+	return DecodeLimit(r, format, pam.DefaultMaxPixels, impl...)
+}
+
+// DecodeLimit is Decode with an explicit pixel ceiling, checked against the file header before the
+// raster is allocated. The Rust engine enforces the same ceiling (codec::checked_len).
+func DecodeLimit(r io.Reader, format string, maxPixels int, impl ...string) (*pam.Image, error) {
 	fmtNorm := NormalizeFormat(format)
 	if err := ValidateDecoderImpl(fmtNorm, ""); err != nil {
 		return nil, err
@@ -293,15 +299,18 @@ func Decode(r io.Reader, format string, impl ...string) (*pam.Image, error) {
 		return nil, fmt.Errorf("%w: %q", ErrUnsupportedFormat, fmtNorm)
 	}
 
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkPixels(data, fmtNorm, maxPixels); err != nil {
+		return nil, fmt.Errorf("decode %s: %w", fmtNorm, err)
+	}
+
 	var decoded image.Image
-	var err error
 
 	switch fmtNorm {
 	case "webp":
-		data, readErr := io.ReadAll(r)
-		if readErr != nil {
-			return nil, readErr
-		}
 		if isAnimatedWebP(data) {
 			return nil, fmt.Errorf("decode webp: animated WebP is not supported")
 		}
@@ -328,10 +337,6 @@ func Decode(r io.Reader, format string, impl ...string) (*pam.Image, error) {
 		}
 
 	case "avif":
-		data, readErr := io.ReadAll(r)
-		if readErr != nil {
-			return nil, readErr
-		}
 		if implementation != "" && implementation != "default" {
 			dec, ok := adapters[implementation]
 			if !ok {
@@ -357,7 +362,7 @@ func Decode(r io.Reader, format string, impl ...string) (*pam.Image, error) {
 		if !ok {
 			return nil, fmt.Errorf("%w: unknown decoder implementation %q for %s", ErrInvalidParams, implementation, fmtNorm)
 		}
-		decoded, err = dec(r)
+		decoded, err = dec(bytes.NewReader(data))
 	}
 
 	if err != nil {
