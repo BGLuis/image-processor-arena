@@ -181,7 +181,18 @@ func init() {
 		return gav1davif.Encode(w, src, opts)
 	})
 	RegisterDecoder("avif", "gav1d", func(r io.Reader, maxPixels int) (image.Image, error) {
-		return gav1davif.Decode(r, gav1davif.Options{FrameSizeLimit: maxPixels})
+		data, err := io.ReadAll(r)
+		if err != nil {
+			return nil, err
+		}
+		// gav1d keeps every frame of an item until the last one, so the frames share the ceiling.
+		// It reads a limit of zero as its own default, hence the floor.
+		frames, err := avifMaxFrames(data)
+		if err != nil {
+			return nil, err
+		}
+		limit := max(1, maxPixels/frames)
+		return gav1davif.Decode(bytes.NewReader(data), gav1davif.Options{FrameSizeLimit: limit})
 	})
 	RegisterDecoder("avif", "goavif", func(r io.Reader, maxPixels int) (image.Image, error) {
 		data, err := io.ReadAll(r)

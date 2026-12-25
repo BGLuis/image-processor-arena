@@ -6,9 +6,11 @@ import (
 	"errors"
 	"image"
 	"os"
+	"slices"
 	"testing"
 
 	goavif "github.com/KarpelesLab/goavif"
+	"github.com/KarpelesLab/goavif/isobmff"
 	"github.com/gen2brain/gav1d/av1"
 	genjxl "github.com/gen2brain/jxl"
 	"github.com/image-processor-arena/go/internal/pam"
@@ -162,4 +164,84 @@ func TestDecodeLimitIgnoresAJXLImageSmallerThanItsFrame(t *testing.T) {
 	if _, err := Decode(bytes.NewReader(data), "jxl"); !errors.Is(err, genjxl.ErrFrameTooLarge) {
 		t.Fatalf("got %v, want genjxl.ErrFrameTooLarge", err)
 	}
+}
+
+func TestDecodeLimitCountsEveryFrameOfAnAVIFItem(t *testing.T) {
+	const pixels = 512 * 512
+	photo, err := os.ReadFile("../../../harness/fixtures/corpus/photo.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Reading the same extent three times yields three shown key frames, each under the limit.
+	data := editAVIF(t, photo, func(ct *isobmff.Container, iloc *isobmff.Iloc) {
+		extent := iloc.Items[0].Extents[0]
+		coded := ct.Mdat.Data
+		ct.Mdat.Data = slices.Concat(coded, coded, coded)
+		extent.Length *= 3
+		iloc.Items[0].Extents = []isobmff.IlocExtent{extent}
+	})
+	if _, err := DecodeLimit(bytes.NewReader(data), "avif", 3*pixels-1); !errors.Is(err, av1.ErrFrameTooLarge) {
+		t.Errorf("three frames above the limit: got %v, want av1.ErrFrameTooLarge", err)
+	}
+	if _, err := DecodeLimit(bytes.NewReader(data), "avif", 3*pixels); err != nil {
+		t.Errorf("three frames exactly at the limit: %v", err)
+	}
+}
+
+func TestDecodeRefusesAVIFItemsThatReuseTheFileOverAndOver(t *testing.T) {
+	photo, err := os.ReadFile("../../../harness/fixtures/corpus/photo.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := editAVIF(t, photo, func(_ *isobmff.Container, iloc *isobmff.Iloc) {
+		extent := iloc.Items[0].Extents[0]
+		for id := uint32(2); uint64(id)*extent.Length <= avifMinReadBudget+uint64(2*len(photo)); id++ {
+			iloc.Items = append(iloc.Items, isobmff.IlocItem{ItemID: id, Extents: []isobmff.IlocExtent{extent}})
+		}
+	})
+	for _, impl := range []string{"default", "gav1d", "goavif"} {
+		if _, err := Decode(bytes.NewReader(data), "avif", impl); !errors.Is(err, errAVIFReadBudget) {
+			t.Errorf("%s: got %v, want errAVIFReadBudget", impl, err)
+		}
+	}
+}
+
+func TestCheckGoavifFramesStopsAtAnUnreadableTile(t *testing.T) {
+	tile := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	var grid bytes.Buffer
+	if err := goavif.EncodeGrid(&grid, []image.Image{tile, tile}, 1, 2, 128, 64, &goavif.Options{Quality: 50}); err != nil {
+		t.Fatal(err)
+	}
+	if err := checkGoavifFrames(grid.Bytes(), pam.DefaultMaxPixels); err != nil {
+		t.Fatalf("valid grid: %v", err)
+	}
+	data := editAVIF(t, grid.Bytes(), func(ct *isobmff.Container, _ *isobmff.Iloc) {
+		for _, child := range ct.Meta.Children {
+			if iref, ok := child.(*isobmff.Iref); ok {
+				iref.Entries[0].ToIDs[1] = 999
+			}
+		}
+	})
+	if err := checkGoavifFrames(data, pam.DefaultMaxPixels); err == nil {
+		t.Error("a grid with a missing tile passed the check")
+	}
+}
+
+func editAVIF(t *testing.T, data []byte, edit func(*isobmff.Container, *isobmff.Iloc)) []byte {
+	t.Helper()
+	ct, err := isobmff.ParseContainer(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ct.ResetIlocOffsets() // Encode expects offsets relative to mdat
+	for _, child := range ct.Meta.Children {
+		if iloc, ok := child.(*isobmff.Iloc); ok {
+			edit(ct, iloc)
+		}
+	}
+	out, err := ct.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }
