@@ -210,7 +210,7 @@ The choice follows the dependencies. Seven Rust crates are licensed as `AGPL-3.0
 | Code in this repository | AGPL-3.0-or-later | `LICENSE`; `license` in `rust/Cargo.toml` |
 | `jxl-encoder`, `jxl-encoder-simd`, `rav1d-safe`, `zenavif`, `zenrav1e`, `zenravif`, `zenwebp` (Rust) | AGPL-3.0-only (the option of `... OR LicenseRef-Imazen-Commercial`) | Allowed by **named** exception in `rust/deny.toml`; a new AGPL dependency fails CI until someone decides |
 | Other Rust crates | MIT, Apache-2.0, BSD-2/3-Clause, MPL-2.0, Zlib, CC0-1.0, Unicode-3.0, IJG | `cargo deny --manifest-path rust/Cargo.toml check licenses` runs in CI |
-| `KarpelesLab/goavif`, `KarpelesLab/gowebp`, `deepteams/webp` (Go) | MIT | |
+| `KarpelesLab/goavif`, `KarpelesLab/gowebp`, `deepteams/webp`, `gen2brain/jpegn` (Go) | MIT | |
 | `gen2brain/gav1d` (dav1d port), `gen2brain/jxl`, `golang.org/x/image`, `golang.org/x/text` (Go) | BSD-2-Clause / BSD-3-Clause | |
 | `rust/vendor/jxl-modular` | MIT OR Apache-2.0 | copy of `jxl-modular` 0.11.3 with one local guard (see `rust/vendor/jxl-modular/LICENSE-*`) |
 | Harness tools (`Pillow`: MIT-CMU; `pillow-jxl-plugin`: GPL-3.0-or-later; `oha`: MIT; libjxl, libavif, libwebp: BSD) | various | They only measure and validate; they are not part of the engine binaries. `docker/harness.Dockerfile` includes them, so whoever redistributes that image must honour those licenses too |

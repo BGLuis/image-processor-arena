@@ -9,6 +9,7 @@ require (
 	github.com/disintegration/imaging v1.6.2
 	github.com/esimov/caire v1.3.3
 	github.com/gen2brain/gav1d v0.4.1
+	github.com/gen2brain/jpegn v0.7.2
 	github.com/gen2brain/jxl v0.2.3
 	golang.org/x/image v0.49.0
 )

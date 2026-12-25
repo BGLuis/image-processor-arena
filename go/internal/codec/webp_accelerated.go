@@ -3,7 +3,6 @@
 package codec
 
 import (
-	"fmt"
 	"image"
 	"io"
 
@@ -16,13 +15,15 @@ func init() {
 		if err := checkSide(pamImg, "webp", webpMaxSide); err != nil {
 			return err
 		}
-		if params.Mode == ModeLossless {
-			return fmt.Errorf("%w: deepteams does not support lossless webp", ErrUnsupportedFormat)
-		}
 		src := encoderInput(pamImg)
 		opts := deepwebp.DefaultOptions()
-		opts.Lossless = false
-		opts.Quality = float32(params.Q)
+		if params.Mode == ModeLossless {
+			opts.Lossless = true
+			// Without Exact the encoder rewrites the RGB of fully transparent pixels.
+			opts.Exact = true
+		} else {
+			opts.Quality = float32(params.Q)
+		}
 		opts.Method = webpMethod(params.Effort)
 		return deepwebp.Encode(w, src, opts)
 	})

@@ -442,6 +442,7 @@ class TierAndMultiImplTests(unittest.TestCase):
         impls = {t.impl for t in tasks if t.impl is not None}
         self.assertIn("deepteams", impls)
         self.assertIn("gowebp", impls)
+        self.assertIn("jpegn", impls)
         self.assertIn("xdraw", impls)
         self.assertIn("imaging", impls)
         self.assertIn("fast_image_resize", impls)

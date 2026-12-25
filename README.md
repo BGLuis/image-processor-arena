@@ -209,7 +209,7 @@ Como cada codec tem uma escala nativa própria, `q` e `effort` são mapeados por
 | PNG | nenhum (só lossless) | 1-2 deflate mais rápido, 3-6 padrão, 7-10 melhor (Go `BestSpeed`/`Default`/`BestCompression`, Rust `Fast`/`Balanced`/`High`) |
 | JPEG | qualidade nativa 1..100 (tabelas Annex K com a escala do libjpeg nos dois; o Rust força 4:2:0 como o Go, pois o default do `jpeg-encoder` muda para 4:4:4 em q>=90) | nenhum |
 | WebP lossy | qualidade nativa 1..100 | `method` = `[0,1,1,2,3,3,4,5,5,6][effort-1]` (0..6, faixa nativa dos dois) |
-| WebP lossless | nenhum | nenhum (nem `gowebp` nem `image-webp` expõem controle) |
+| WebP lossless | nenhum | nenhum nos encoders padrão (nem `gowebp` nem `image-webp` expõem controle); com `impl=deepteams` no Go, o mesmo `method` do WebP lossy |
 | AVIF lossy | índice de quantização AV1 `(100-q)*255/100`, o mapeamento nativo do `gav1d`. O `ravif` usa outra curva (a q75 dá índice 128 contra 63), então o Rust passa a qualidade do `ravif` que produz o mesmo índice | `speed = 11-effort` (invertido: no AVIF, speed 10 é o mais rápido). Limitação sem solução pública: o `gav1d` grava sempre 4:2:0 e o `ravif` sempre 4:4:4, então o mesmo índice não dá a mesma qualidade (no corpus, o PSNR RGB do Rust ficou 7 a 14 dB acima do Go, com arquivos maiores em `photo` e menores em `screenshot`) |
 | JXL lossy | distância Butteraugli `0.1+(100-q)*0.09` para q>=30 (mapeamento nativo do `gen2brain/jxl`); o `quality_to_distance` do `jxl-encoder` difere (q75 dá 1.75 contra 2.35), então o Rust calcula a distância | `effort` JXL = `[0,1,1,2,3,3,4,5,5,6][effort-1] + 1` (1..7, faixa nativa do Go; o Rust é limitado a ela) |
 | JXL lossless | nenhum | igual ao JXL lossy |
@@ -251,7 +251,7 @@ A escolha segue as dependências. Sete crates Rust são licenciados como `AGPL-3
 | Código deste repositório | AGPL-3.0-or-later | `LICENSE`; `license` em `rust/Cargo.toml` |
 | `jxl-encoder`, `jxl-encoder-simd`, `rav1d-safe`, `zenavif`, `zenrav1e`, `zenravif`, `zenwebp` (Rust) | AGPL-3.0-only (opção de `... OR LicenseRef-Imazen-Commercial`) | Permitidas por exceção **nomeada** em `rust/deny.toml`; uma nova dependência AGPL falha o CI até alguém decidir |
 | Demais crates Rust | MIT, Apache-2.0, BSD-2/3-Clause, MPL-2.0, Zlib, CC0-1.0, Unicode-3.0, IJG | `cargo deny --manifest-path rust/Cargo.toml check licenses` roda no CI |
-| `KarpelesLab/goavif`, `KarpelesLab/gowebp`, `deepteams/webp` (Go) | MIT | |
+| `KarpelesLab/goavif`, `KarpelesLab/gowebp`, `deepteams/webp`, `gen2brain/jpegn` (Go) | MIT | |
 | `gen2brain/gav1d` (porta do dav1d), `gen2brain/jxl`, `golang.org/x/image`, `golang.org/x/text` (Go) | BSD-2-Clause / BSD-3-Clause | |
 | `rust/vendor/jxl-modular` | MIT OR Apache-2.0 | cópia do `jxl-modular` 0.11.3 com um guard local (ver `rust/vendor/jxl-modular/LICENSE-*`) |
 | Ferramentas do harness (`Pillow`: MIT-CMU; `pillow-jxl-plugin`: GPL-3.0-or-later; `oha`: MIT; libjxl, libavif, libwebp: BSD) | várias | Só medem e validam; não entram nos binários dos engines. A imagem `docker/harness.Dockerfile` as inclui, então quem a redistribuir deve cumprir também essas licenças |

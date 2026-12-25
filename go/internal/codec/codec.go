@@ -13,6 +13,7 @@ import (
 	goavif "github.com/KarpelesLab/goavif"
 	gowebp "github.com/KarpelesLab/gowebp"
 	gav1davif "github.com/gen2brain/gav1d/avif"
+	"github.com/gen2brain/jpegn"
 	genjxl "github.com/gen2brain/jxl"
 	"github.com/image-processor-arena/go/internal/pam"
 	xwebp "golang.org/x/image/webp"
@@ -121,6 +122,18 @@ func init() {
 	})
 	RegisterDecoder("jpeg", "stdlib", func(r io.Reader) (image.Image, error) {
 		return jpeg.Decode(r)
+	})
+	RegisterEncoder("jpeg", "jpegn", func(w io.Writer, pamImg *pam.Image, params Params) error {
+		if err := checkSide(pamImg, "jpeg", jpegMaxSide); err != nil {
+			return err
+		}
+		return jpegn.Encode(w, encoderInput(pamImg), &jpegn.EncodeOptions{
+			Quality:     params.Q,
+			Subsampling: jpegn.Subsample420,
+		})
+	})
+	RegisterDecoder("jpeg", "jpegn", func(r io.Reader) (image.Image, error) {
+		return jpegn.Decode(r)
 	})
 
 	// WebP encoders
