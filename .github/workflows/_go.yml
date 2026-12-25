@@ -59,6 +59,9 @@ jobs:
       - name: Run Go unit tests
         run: go test -v ./...
 
+      - name: Scan for known vulnerabilities (govulncheck)
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
       - name: Compile Go static binaries
         run: |
           mkdir -p bin
