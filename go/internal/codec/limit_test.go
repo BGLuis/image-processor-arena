@@ -172,19 +172,54 @@ func TestDecodeLimitCountsEveryFrameOfAnAVIFItem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Reading the same extent three times yields three shown key frames, each under the limit.
-	data := editAVIF(t, photo, func(ct *isobmff.Container, iloc *isobmff.Iloc) {
-		extent := iloc.Items[0].Extents[0]
-		coded := ct.Mdat.Data
-		ct.Mdat.Data = slices.Concat(coded, coded, coded)
-		extent.Length *= 3
-		iloc.Items[0].Extents = []isobmff.IlocExtent{extent}
-	})
+	// Each copy of the coded data is one more shown key frame.
+	repeat := func(frames int) []byte {
+		return editAVIF(t, photo, func(ct *isobmff.Container, iloc *isobmff.Iloc) {
+			ct.Mdat.Data = bytes.Repeat(ct.Mdat.Data, frames)
+			iloc.Items[0].Extents[0].Length *= uint64(frames)
+		})
+	}
+	data := repeat(3)
 	if _, err := DecodeLimit(bytes.NewReader(data), "avif", 3*pixels-1); !errors.Is(err, av1.ErrFrameTooLarge) {
 		t.Errorf("three frames above the limit: got %v, want av1.ErrFrameTooLarge", err)
 	}
 	if _, err := DecodeLimit(bytes.NewReader(data), "avif", 3*pixels); err != nil {
 		t.Errorf("three frames exactly at the limit: %v", err)
+	}
+	if _, err := Decode(bytes.NewReader(repeat(avifFrameCap+1)), "avif"); !errors.Is(err, pam.ErrTooLarge) {
+		t.Errorf("more frames than AV1 layers: got %v, want pam.ErrTooLarge", err)
+	}
+}
+
+func TestAVIFReadBudgetCountsTheAlphaOfRepeatedTiles(t *testing.T) {
+	const alphaSize, repeats = 1 << 20, avifMinReadBudget >> 20
+	tile := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	var grid bytes.Buffer
+	if err := goavif.EncodeGrid(&grid, []image.Image{tile}, 1, 1, 64, 64, &goavif.Options{Quality: 50}); err != nil {
+		t.Fatal(err)
+	}
+	build := func(withAlpha bool) []byte {
+		return editAVIF(t, grid.Bytes(), func(ct *isobmff.Container, iloc *isobmff.Iloc) {
+			const alphaID = 999
+			alpha := isobmff.IlocExtent{Offset: uint64(len(ct.Mdat.Data)), Length: alphaSize}
+			ct.Mdat.Data = append(ct.Mdat.Data, make([]byte, alphaSize)...)
+			iloc.Items = append(iloc.Items, isobmff.IlocItem{ItemID: alphaID, Extents: []isobmff.IlocExtent{alpha}})
+			for _, child := range ct.Meta.Children {
+				if iref, ok := child.(*isobmff.Iref); ok {
+					tileID := iref.Entries[0].ToIDs[0]
+					iref.Entries[0].ToIDs = slices.Repeat([]uint32{tileID}, repeats)
+					if withAlpha {
+						iref.Entries = append(iref.Entries, isobmff.IrefEntry{Type: isobmff.TypeAuxl, FromID: alphaID, ToIDs: []uint32{tileID}})
+					}
+				}
+			}
+		})
+	}
+	if _, err := avifMaxFrames(build(false)); err != nil {
+		t.Errorf("small repeated tile: %v", err)
+	}
+	if _, err := avifMaxFrames(build(true)); !errors.Is(err, errAVIFReadBudget) {
+		t.Errorf("repeated tile with a large alpha: got %v, want errAVIFReadBudget", err)
 	}
 }
 

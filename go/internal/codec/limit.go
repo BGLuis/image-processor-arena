@@ -9,6 +9,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
+	"maps"
 	"slices"
 
 	goavif "github.com/KarpelesLab/goavif"
@@ -100,6 +101,9 @@ func uint24(b []byte) uint32 {
 // avifMinReadBudget lets small files repeat items, as a grid of identical tiles does.
 const avifMinReadBudget = 64 << 20
 
+// avifFrameCap is the most layers an AV1 image can have: 8 temporal times 4 spatial.
+const avifFrameCap = 32
+
 // avifMaxFrames returns the largest number of AV1 frames coded in one item, at least 1. It also
 // refuses files whose items add up to far more bytes than the file has, because overlapping items
 // make the decoders copy the same data over and over.
@@ -174,15 +178,28 @@ func avifMaxFrames(data []byte) (int, error) {
 			frames = max(frames, countAV1Frames(bytes.Join(parts, nil)))
 		}
 	}
+	if frames > avifFrameCap {
+		return 0, fmt.Errorf("%w: AVIF item with %d frames", pam.ErrTooLarge, frames)
+	}
+
+	// A tile is read again each time a grid repeats it, and so is its alpha plane.
+	tileSizes := maps.Clone(sizes)
+	for _, ref := range refs {
+		if ref.Type == isobmff.TypeAuxl {
+			for _, id := range ref.ToIDs {
+				tileSizes[id] += sizes[ref.FromID]
+			}
+		}
+	}
 	for _, ref := range refs {
 		if ref.Type != isobmff.TypeDimg {
 			continue
 		}
 		for _, id := range ref.ToIDs {
-			if sizes[id] > budget {
+			if tileSizes[id] > budget {
 				return 0, errAVIFReadBudget
 			}
-			budget -= sizes[id]
+			budget -= tileSizes[id]
 		}
 	}
 	return frames, nil
