@@ -16,18 +16,18 @@ func init() {
 		return encoderAdapters["webp"]["gowebp"](w, pamImg, params)
 	})
 
-	RegisterDecoder("webp", "deepteams", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("webp", "deepteams", func(r io.Reader, maxPixels int) (image.Image, error) {
 		// Em modo portável sem assembly, deepteams utiliza gowebp com fallback para ximage
 		data, err := io.ReadAll(r)
 		if err != nil {
 			return nil, err
 		}
-		img, err := decoderAdapters["webp"]["gowebp"](bytes.NewReader(data))
+		img, err := decoderAdapters["webp"]["gowebp"](bytes.NewReader(data), maxPixels)
 		if err == nil && img != nil {
 			return img, nil
 		}
 		if xdec, ok := decoderAdapters["webp"]["ximage"]; ok {
-			ximg, xerr := xdec(bytes.NewReader(data))
+			ximg, xerr := xdec(bytes.NewReader(data), maxPixels)
 			if xerr == nil && ximg != nil {
 				return ximg, nil
 			}

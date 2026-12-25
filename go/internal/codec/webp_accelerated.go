@@ -28,7 +28,7 @@ func init() {
 		return deepwebp.Encode(w, src, opts)
 	})
 
-	RegisterDecoder("webp", "deepteams", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("webp", "deepteams", func(r io.Reader, _ int) (image.Image, error) {
 		return deepwebp.Decode(r)
 	})
 }

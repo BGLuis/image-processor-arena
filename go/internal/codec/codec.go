@@ -12,6 +12,7 @@ import (
 
 	goavif "github.com/KarpelesLab/goavif"
 	gowebp "github.com/KarpelesLab/gowebp"
+	"github.com/gen2brain/gav1d/av1"
 	gav1davif "github.com/gen2brain/gav1d/avif"
 	"github.com/gen2brain/jpegn"
 	genjxl "github.com/gen2brain/jxl"
@@ -68,8 +69,9 @@ func NormalizeFormat(fmtStr string) string {
 // EncoderAdapter represents an encoding function for a specific library.
 type EncoderAdapter func(w io.Writer, pamImg *pam.Image, params Params) error
 
-// DecoderAdapter represents a decoding function for a specific library.
-type DecoderAdapter func(r io.Reader) (image.Image, error)
+// DecoderAdapter represents a decoding function for a specific library. maxPixels bounds what the
+// library may allocate, for formats whose frames can be larger than the size the header declares.
+type DecoderAdapter func(r io.Reader, maxPixels int) (image.Image, error)
 
 var (
 	encoderAdapters = make(map[string]map[string]EncoderAdapter)
@@ -105,7 +107,7 @@ func init() {
 		}
 		return enc.Encode(w, src)
 	})
-	RegisterDecoder("png", "stdlib", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("png", "stdlib", func(r io.Reader, _ int) (image.Image, error) {
 		return png.Decode(r)
 	})
 
@@ -120,7 +122,7 @@ func init() {
 		}
 		return jpeg.Encode(w, src, opts)
 	})
-	RegisterDecoder("jpeg", "stdlib", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("jpeg", "stdlib", func(r io.Reader, _ int) (image.Image, error) {
 		return jpeg.Decode(r)
 	})
 	RegisterEncoder("jpeg", "jpegn", func(w io.Writer, pamImg *pam.Image, params Params) error {
@@ -132,7 +134,7 @@ func init() {
 			Subsampling: jpegn.Subsample420,
 		})
 	})
-	RegisterDecoder("jpeg", "jpegn", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("jpeg", "jpegn", func(r io.Reader, _ int) (image.Image, error) {
 		return jpegn.Decode(r)
 	})
 
@@ -159,10 +161,10 @@ func init() {
 	})
 
 	// WebP decoders
-	RegisterDecoder("webp", "gowebp", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("webp", "gowebp", func(r io.Reader, _ int) (image.Image, error) {
 		return gowebp.Decode(r)
 	})
-	RegisterDecoder("webp", "ximage", func(r io.Reader) (image.Image, error) {
+	RegisterDecoder("webp", "ximage", func(r io.Reader, _ int) (image.Image, error) {
 		return xwebp.Decode(r)
 	})
 
@@ -178,11 +180,18 @@ func init() {
 		}
 		return gav1davif.Encode(w, src, opts)
 	})
-	RegisterDecoder("avif", "gav1d", func(r io.Reader) (image.Image, error) {
-		return gav1davif.Decode(r)
+	RegisterDecoder("avif", "gav1d", func(r io.Reader, maxPixels int) (image.Image, error) {
+		return gav1davif.Decode(r, gav1davif.Options{FrameSizeLimit: maxPixels})
 	})
-	RegisterDecoder("avif", "goavif", func(r io.Reader) (image.Image, error) {
-		return goavif.Decode(r)
+	RegisterDecoder("avif", "goavif", func(r io.Reader, maxPixels int) (image.Image, error) {
+		data, err := io.ReadAll(r)
+		if err != nil {
+			return nil, err
+		}
+		if err := checkGoavifFrames(data, maxPixels); err != nil {
+			return nil, err
+		}
+		return goavif.Decode(bytes.NewReader(data))
 	})
 
 	// JXL
@@ -195,8 +204,8 @@ func init() {
 		}
 		return genjxl.Encode(w, src, opts)
 	})
-	RegisterDecoder("jxl", "gen2brain", func(r io.Reader) (image.Image, error) {
-		return genjxl.Decode(r)
+	RegisterDecoder("jxl", "gen2brain", func(r io.Reader, maxPixels int) (image.Image, error) {
+		return genjxl.Decode(r, genjxl.Options{FrameSizeLimit: maxPixels})
 	})
 }
 
@@ -312,6 +321,9 @@ func DecodeLimit(r io.Reader, format string, maxPixels int, impl ...string) (*pa
 		return nil, fmt.Errorf("%w: %q", ErrUnsupportedFormat, fmtNorm)
 	}
 
+	if maxPixels <= 0 {
+		maxPixels = pam.DefaultMaxPixels
+	}
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
@@ -332,19 +344,19 @@ func DecodeLimit(r io.Reader, format string, maxPixels int, impl ...string) (*pa
 			if !ok {
 				return nil, fmt.Errorf("%w: unknown decoder implementation %q for webp", ErrInvalidParams, implementation)
 			}
-			decoded, err = dec(bytes.NewReader(data))
+			decoded, err = dec(bytes.NewReader(data), maxPixels)
 		} else {
 			if dec, ok := adapters["deepteams"]; ok {
-				decoded, err = dec(bytes.NewReader(data))
+				decoded, err = dec(bytes.NewReader(data), maxPixels)
 			}
 			if err != nil || decoded == nil {
 				if dec, ok := adapters["gowebp"]; ok {
-					decoded, err = dec(bytes.NewReader(data))
+					decoded, err = dec(bytes.NewReader(data), maxPixels)
 				}
 			}
 			if err != nil || decoded == nil {
 				if dec, ok := adapters["ximage"]; ok {
-					decoded, err = dec(bytes.NewReader(data))
+					decoded, err = dec(bytes.NewReader(data), maxPixels)
 				}
 			}
 		}
@@ -355,11 +367,11 @@ func DecodeLimit(r io.Reader, format string, maxPixels int, impl ...string) (*pa
 			if !ok {
 				return nil, fmt.Errorf("%w: unknown decoder implementation %q for avif", ErrInvalidParams, implementation)
 			}
-			decoded, err = dec(bytes.NewReader(data))
+			decoded, err = dec(bytes.NewReader(data), maxPixels)
 		} else {
-			decoded, err = adapters["gav1d"](bytes.NewReader(data))
-			if err != nil {
-				decoded, err = adapters["goavif"](bytes.NewReader(data))
+			decoded, err = adapters["gav1d"](bytes.NewReader(data), maxPixels)
+			if err != nil && !errors.Is(err, av1.ErrFrameTooLarge) {
+				decoded, err = adapters["goavif"](bytes.NewReader(data), maxPixels)
 			}
 		}
 
@@ -375,7 +387,7 @@ func DecodeLimit(r io.Reader, format string, maxPixels int, impl ...string) (*pa
 		if !ok {
 			return nil, fmt.Errorf("%w: unknown decoder implementation %q for %s", ErrInvalidParams, implementation, fmtNorm)
 		}
-		decoded, err = dec(bytes.NewReader(data))
+		decoded, err = dec(bytes.NewReader(data), maxPixels)
 	}
 
 	if err != nil {

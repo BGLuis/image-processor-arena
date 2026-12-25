@@ -4,9 +4,13 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
+	"image"
 	"os"
 	"testing"
 
+	goavif "github.com/KarpelesLab/goavif"
+	"github.com/gen2brain/gav1d/av1"
+	genjxl "github.com/gen2brain/jxl"
 	"github.com/image-processor-arena/go/internal/pam"
 )
 
@@ -57,5 +61,105 @@ func TestDecodeLimitIgnoresAWebPCanvasSmallerThanTheBitstream(t *testing.T) {
 				t.Fatalf("got %v, want pam.ErrTooLarge", err)
 			}
 		})
+	}
+}
+
+// shrinkISPE rewrites every declared width x height of an AVIF to side x side, leaving the coded frames alone.
+func shrinkISPE(t *testing.T, data []byte, width, height, side uint32) []byte {
+	t.Helper()
+	box := func(w, h uint32) []byte {
+		b := append([]byte("ispe"), 0, 0, 0, 0)
+		return binary.BigEndian.AppendUint32(binary.BigEndian.AppendUint32(b, w), h)
+	}
+	if !bytes.Contains(data, box(width, height)) {
+		t.Fatalf("no ispe of %dx%d", width, height)
+	}
+	return bytes.ReplaceAll(data, box(width, height), box(side, side))
+}
+
+func TestDecodeLimitIgnoresAnAVIFDeclaredSizeSmallerThanTheFrames(t *testing.T) {
+	const side = 16
+	photo, err := os.ReadFile("../../../harness/fixtures/corpus/photo.avif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tile := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	var frame bytes.Buffer
+	if err := goavif.Encode(&frame, tile, &goavif.Options{Quality: 50}); err != nil {
+		t.Fatal(err)
+	}
+	var grid bytes.Buffer
+	if err := goavif.EncodeGrid(&grid, []image.Image{tile, tile, tile, tile}, 2, 2, 128, 128, &goavif.Options{Quality: 50}); err != nil {
+		t.Fatal(err)
+	}
+
+	for name, tc := range map[string]struct {
+		data      []byte
+		maxPixels int
+		impls     []string
+	}{
+		// gav1d and goavif reject each other's single-frame files, so each one gets its own.
+		"gav1d frame":  {shrinkISPE(t, photo, 512, 512, side), 512*512 - 1, []string{"default", "gav1d"}},
+		"goavif frame": {shrinkISPE(t, frame.Bytes(), 64, 64, side), 64*64 - 1, []string{"default", "goavif"}},
+		"grid":         {shrinkISPE(t, grid.Bytes(), 128, 128, side), 128*128 - 1, []string{"default", "gav1d", "goavif"}},
+	} {
+		if err := checkPixels(tc.data, "avif", tc.maxPixels); err != nil {
+			t.Fatalf("%s: the header check alone should not see the real size: %v", name, err)
+		}
+		for _, impl := range tc.impls {
+			t.Run(name+"/"+impl, func(t *testing.T) {
+				_, err := DecodeLimit(bytes.NewReader(tc.data), "avif", tc.maxPixels, impl)
+				if !errors.Is(err, pam.ErrTooLarge) && !errors.Is(err, av1.ErrFrameTooLarge) {
+					t.Errorf("above the limit: got %v, want a size error", err)
+				}
+				if _, err := DecodeLimit(bytes.NewReader(tc.data), "avif", tc.maxPixels+1, impl); err != nil {
+					t.Errorf("exactly at the limit: %v", err)
+				}
+			})
+		}
+	}
+}
+
+type bitWriter struct {
+	out  []byte
+	bits int
+}
+
+func (w *bitWriter) put(value uint32, n int) {
+	for i := range n {
+		if w.bits%8 == 0 {
+			w.out = append(w.out, 0)
+		}
+		w.out[len(w.out)-1] |= byte(value>>i&1) << (w.bits % 8)
+		w.bits++
+	}
+}
+
+func TestDecodeLimitIgnoresAJXLImageSmallerThanItsFrame(t *testing.T) {
+	const frameSide = 16384
+	w := &bitWriter{out: []byte{0xff, 0x0a}, bits: 16}
+	w.put(1, 1) // SizeHeader: small, 8x8 with ratio 1:1
+	w.put(0, 5)
+	w.put(1, 3)
+	w.put(1, 1) // default ImageMetadata
+	w.put(1, 1) // default CustomTransformData
+	w.put(0, (8-w.bits%8)%8)
+	w.put(0, 1+2+1+2+2) // FrameHeader: not default, regular, VarDCT, no flags, no upsampling
+	w.put(3, 3)         // default quantisation matrix scales
+	w.put(2, 3)
+	w.put(0, 2) // one pass
+	w.put(1, 1) // have_crop
+	w.put(0, 2*(2+8))
+	for range 2 {
+		w.put(2, 2)
+		w.put(frameSide-2304, 14)
+	}
+	data := append(w.out, make([]byte, 64)...)
+
+	if err := checkPixels(data, "jxl", pam.DefaultMaxPixels); err != nil {
+		t.Fatalf("the header check alone should not see the frame size: %v", err)
+	}
+	if _, err := Decode(bytes.NewReader(data), "jxl"); !errors.Is(err, genjxl.ErrFrameTooLarge) {
+		t.Fatalf("got %v, want genjxl.ErrFrameTooLarge", err)
 	}
 }
