@@ -3,34 +3,37 @@
     "mode": "http",
     "primary_metric": "codec_ms",
     "primary_metric_description": "codec (servidor, X-Arena-*-Ns)",
-    "iterations": 10,
-    "warmup": 3,
-    "collected_at": "2026-10-02 09:57:36",
+    "iterations": 5,
+    "warmup": 1,
+    "collected_at": "2026-12-26 10:50:07",
     "startup_ms": null,
     "validated": true,
     "tie_rule": "Regra de empate (a mesma no console, no Markdown e no JSON): h\u00e1 empate estat\u00edstico quando os intervalos p25-p75 das duas medianas se sobrep\u00f5em; s\u00f3 vale como vit\u00f3ria uma diferen\u00e7a fora deles.",
     "environment": {
-      "platform": "Linux-6.18.44-fc-v51-x86_64-with-glibc2.39",
-      "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+      "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+      "cpu": "AMD EPYC 9V74 80-Core Processor",
       "cpu_count": 4,
-      "python": "3.11.15",
-      "reference_decoder": "Pillow 12.3.0 + pillow-jxl-plugin"
+      "python": "3.12.16",
+      "reference_decoder": "Pillow 13.0.0 + pillow-jxl-plugin"
     },
     "notes": [
       "M\u00e9trica prim\u00e1ria: tempo de codec reportado pelo servidor nos headers X-Arena-*-Ns (transcode = decode + encode; analyze = s\u00f3 a an\u00e1lise nos dois servidores). A coluna de parede do cliente inclui rede, PAM e serializa\u00e7\u00e3o. Requisi\u00e7\u00f5es sequenciais em conex\u00e3o persistente.",
       "Regra de empate (a mesma no console, no Markdown e no JSON): h\u00e1 empate estat\u00edstico quando os intervalos p25-p75 das duas medianas se sobrep\u00f5em; s\u00f3 vale como vit\u00f3ria uma diferen\u00e7a fora deles.",
       "Raz\u00e3o geom\u00e9trica = m\u00e9dia geom\u00e9trica de (tempo do Go \u00f7 tempo do Rust) sobre as tarefas; acima de 1 o Rust \u00e9 mais r\u00e1pido, abaixo de 1 o Go. Ela pondera a magnitude, que a contagem de vit\u00f3rias ignora.",
-      "Cada sa\u00edda \u00e9 decodificada por um decoder de refer\u00eancia (Pillow/libjxl/libavif) antes de o tempo ser aceito; lossless exige igualdade exata e lossy um PSNR m\u00ednimo por classe de imagem. PSNR RGB sobre os pixels opacos do original. O tempo s\u00f3 \u00e9 compar\u00e1vel junto do tamanho e da qualidade."
-    ]
+      "Cada sa\u00edda \u00e9 decodificada por um decoder de refer\u00eancia (Pillow/libjxl/libavif) antes de o tempo ser aceito; lossless exige igualdade exata e lossy um PSNR m\u00ednimo por classe de imagem. PSNR RGB sobre os pixels opacos do original. O tempo s\u00f3 \u00e9 compar\u00e1vel junto do tamanho e da qualidade.",
+      "C++ e Python: fora do duelo Go \u00d7 Rust. Os codecs s\u00e3o bibliotecas nativas em C/C++ (s\u00f3 PNG, sem elas, no tier portable), e a pol\u00edtica de pureza da arena vale s\u00f3 para Go e Rust. Os servidores desses engines fecham a conex\u00e3o a cada resposta, o que s\u00f3 afeta o tempo de parede."
+    ],
+    "tier": "accelerated",
+    "all_impls": false
   },
   "per_operation": [
     {
       "op": "analyze",
       "tasks": 4,
       "go_wins": 0,
-      "rust_wins": 3,
-      "ties": 1,
-      "geomean_go_over_rust": 1.1124256065715534
+      "rust_wins": 4,
+      "ties": 0,
+      "geomean_go_over_rust": 1.1905161861809017
     },
     {
       "op": "encode",
@@ -38,7 +41,7 @@
       "go_wins": 3,
       "rust_wins": 18,
       "ties": 0,
-      "geomean_go_over_rust": 4.143810919214566
+      "geomean_go_over_rust": 3.5219870206239268
     },
     {
       "op": "decode",
@@ -46,7 +49,7 @@
       "go_wins": 2,
       "rust_wins": 3,
       "ties": 0,
-      "geomean_go_over_rust": 1.9949080556696546
+      "geomean_go_over_rust": 1.390634253513667
     },
     {
       "op": "transcode",
@@ -54,15 +57,41 @@
       "go_wins": 2,
       "rust_wins": 2,
       "ties": 0,
-      "geomean_go_over_rust": 0.9089578438703505
+      "geomean_go_over_rust": 0.55630199455549
     },
     {
       "op": "total",
       "tasks": 34,
       "go_wins": 7,
-      "rust_wins": 26,
-      "ties": 1,
-      "geomean_go_over_rust": 2.6669077606960387
+      "rust_wins": 27,
+      "ties": 0,
+      "geomean_go_over_rust": 2.1763520518022283
+    }
+  ],
+  "engine_ranking": [
+    {
+      "engine": "cpp",
+      "tasks": 34,
+      "wins": 14,
+      "geomean_slowdown": 1.823236146017768
+    },
+    {
+      "engine": "rust",
+      "tasks": 34,
+      "wins": 9,
+      "geomean_slowdown": 1.9684711624406248
+    },
+    {
+      "engine": "python",
+      "tasks": 34,
+      "wins": 6,
+      "geomean_slowdown": 3.43671115260697
+    },
+    {
+      "engine": "go",
+      "tasks": 34,
+      "wins": 3,
+      "geomean_slowdown": 4.284086253291171
     }
   ],
   "results": [
@@ -76,63 +105,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 21.2517705,
-          "p25": 20.40692575,
-          "p75": 22.6273385,
-          "min": 18.456943,
-          "max": 33.748592,
-          "n": 10
+          "median": 17.551025,
+          "p25": 17.244615,
+          "p75": 19.254869,
+          "min": 16.727106,
+          "max": 19.748752,
+          "n": 5
         },
         "codec_ms": {
-          "median": 18.936394999999997,
-          "p25": 18.335300500000002,
-          "p75": 19.907972,
-          "min": 17.608642,
-          "max": 32.160559,
-          "n": 10
+          "median": 16.947988,
+          "p25": 16.621678,
+          "p75": 17.911939,
+          "min": 16.08507,
+          "max": 18.355346,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 13.843395218572491
+        "throughput_mp_s": 15.467558745026254
       },
       "rust": {
         "wall_ms": {
-          "median": 18.5141515,
-          "p25": 17.588910249999998,
-          "p75": 19.118177,
-          "min": 16.777019,
-          "max": 24.65491,
-          "n": 10
+          "median": 16.281997,
+          "p25": 16.186953,
+          "p75": 16.485723,
+          "min": 16.162346,
+          "max": 16.625233,
+          "n": 5
         },
         "codec_ms": {
-          "median": 17.4357725,
-          "p25": 16.759964,
-          "p75": 18.09264925,
-          "min": 15.931909,
-          "max": 23.452811,
-          "n": 10
+          "median": 15.508342,
+          "p25": 15.477065,
+          "p75": 15.516524,
+          "min": 15.472959,
+          "max": 15.546129,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 15.034837143005852
+        "throughput_mp_s": 16.90341881807868
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 16.466714,
+          "p25": 15.352778,
+          "p75": 16.518282,
+          "min": 14.392714,
+          "max": 16.595678,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 14.789731,
+          "p25": 14.435358,
+          "p75": 14.865645,
+          "min": 13.32698,
+          "max": 14.892396,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 17.724730760823167
+      },
+      "python": {
+        "wall_ms": {
+          "median": 2266.452169,
+          "p25": 2261.711704,
+          "p75": 2279.094225,
+          "min": 2258.031425,
+          "max": 2304.067951,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 2265.075579,
+          "p25": 2260.349904,
+          "p75": 2277.717851,
+          "min": 2256.670389,
+          "max": 2302.700647,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 0.11573300353877508
       },
       "bytes_ratio": null,
       "winner": "Rust",
-      "speedup": 1.0860657306695185
+      "speedup": 1.0928304263602129
     },
     {
       "task": "Analyze [screenshot.pam]",
@@ -144,63 +231,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 19.2404825,
-          "p25": 18.9465045,
-          "p75": 19.634496000000002,
-          "min": 18.690537,
-          "max": 25.465645,
-          "n": 10
+          "median": 17.340308,
+          "p25": 16.616858,
+          "p75": 17.552078,
+          "min": 15.759665,
+          "max": 17.728022,
+          "n": 5
         },
         "codec_ms": {
-          "median": 18.191855500000003,
-          "p25": 17.976383499999997,
-          "p75": 18.46140325,
-          "min": 17.680544,
-          "max": 21.410984,
-          "n": 10
+          "median": 16.440712,
+          "p25": 15.126972,
+          "p75": 16.767685,
+          "min": 15.028273,
+          "max": 17.094207,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 14.409964942828395
+        "throughput_mp_s": 15.944808229716571
       },
       "rust": {
         "wall_ms": {
-          "median": 17.6286535,
-          "p25": 17.47581275,
-          "p75": 18.0498245,
-          "min": 16.598122,
-          "max": 20.372435,
-          "n": 10
+          "median": 13.822616,
+          "p25": 13.768024,
+          "p75": 14.422821,
+          "min": 13.636415,
+          "max": 15.022495,
+          "n": 5
         },
         "codec_ms": {
-          "median": 16.617461499999997,
-          "p25": 16.4093765,
-          "p75": 17.147252,
-          "min": 15.371901,
-          "max": 19.41988,
-          "n": 10
+          "median": 13.287239,
+          "p25": 13.231665,
+          "p75": 13.823317,
+          "min": 13.170042,
+          "max": 14.546957,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 15.775213320036881
+        "throughput_mp_s": 19.729004648746063
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 11.553436,
+          "p25": 11.375507,
+          "p75": 12.101,
+          "min": 11.335156,
+          "max": 12.239009,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 10.544104,
+          "p25": 10.447168,
+          "p75": 11.17173,
+          "min": 10.426767,
+          "max": 11.256318,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 24.861666766564515
+      },
+      "python": {
+        "wall_ms": {
+          "median": 2279.646733,
+          "p25": 2272.2462,
+          "p75": 2280.66834,
+          "min": 2268.366029,
+          "max": 2290.954245,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 2278.212295,
+          "p25": 2270.838333,
+          "p75": 2279.250106,
+          "min": 2266.965949,
+          "max": 2289.554639,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 0.1150656594099366
       },
       "bytes_ratio": null,
       "winner": "Rust",
-      "speedup": 1.09474335174479
+      "speedup": 1.2373309458797273
     },
     {
       "task": "Analyze [illustration.pam]",
@@ -212,63 +357,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 19.9492525,
-          "p25": 19.26239425,
-          "p75": 22.716494,
-          "min": 17.984286,
-          "max": 23.838066,
-          "n": 10
+          "median": 16.38782,
+          "p25": 15.814539,
+          "p75": 16.577406,
+          "min": 15.404251,
+          "max": 17.23802,
+          "n": 5
         },
         "codec_ms": {
-          "median": 18.911984,
-          "p25": 18.01497425,
-          "p75": 20.3030115,
-          "min": 17.296933,
-          "max": 22.450343,
-          "n": 10
+          "median": 15.630421,
+          "p25": 15.19103,
+          "p75": 15.803601,
+          "min": 14.85838,
+          "max": 16.00809,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 13.861263842016786
+        "throughput_mp_s": 16.77139726434752
       },
       "rust": {
         "wall_ms": {
-          "median": 18.8276495,
-          "p25": 16.91291225,
-          "p75": 19.258824,
-          "min": 16.215619,
-          "max": 19.81061,
-          "n": 10
+          "median": 13.515981,
+          "p25": 13.477783,
+          "p75": 13.552165,
+          "min": 13.461649,
+          "max": 13.707078,
+          "n": 5
         },
         "codec_ms": {
-          "median": 17.7989575,
-          "p25": 15.987271,
-          "p75": 18.27827,
-          "min": 15.385982,
-          "max": 18.723887,
-          "n": 10
+          "median": 13.000716,
+          "p25": 12.962548,
+          "p75": 13.055588,
+          "min": 12.939063,
+          "max": 13.218012,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 14.728053595273767
+        "throughput_mp_s": 20.163812516172186
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 11.351305,
+          "p25": 11.329492,
+          "p75": 11.396773,
+          "min": 11.160107,
+          "max": 13.274197,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 10.338962,
+          "p25": 10.333043,
+          "p75": 10.381346,
+          "min": 10.27108,
+          "max": 12.396857,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 25.354963099777326
+      },
+      "python": {
+        "wall_ms": {
+          "median": 2270.978239,
+          "p25": 2268.410793,
+          "p75": 2291.507242,
+          "min": 2253.616423,
+          "max": 2293.404245,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 2269.612845,
+          "p25": 2267.089626,
+          "p75": 2290.19623,
+          "min": 2252.247494,
+          "max": 2291.991872,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 0.11550163746099171
       },
       "bytes_ratio": null,
-      "winner": "Empate",
-      "speedup": 1.0625332410620116
+      "winner": "Rust",
+      "speedup": 1.2022738593782065
     },
     {
       "task": "Analyze [alpha.pam]",
@@ -280,63 +483,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 21.5889655,
-          "p25": 20.1027335,
-          "p75": 22.2064575,
-          "min": 18.756241,
-          "max": 22.959647,
-          "n": 10
+          "median": 17.064739,
+          "p25": 16.583655,
+          "p75": 17.216046,
+          "min": 15.886446,
+          "max": 18.068948,
+          "n": 5
         },
         "codec_ms": {
-          "median": 19.4958435,
-          "p25": 18.373117,
-          "p75": 20.56596875,
-          "min": 17.894839,
-          "max": 21.080813,
-          "n": 10
+          "median": 16.257375,
+          "p25": 15.974058,
+          "p75": 16.305447,
+          "min": 15.2369,
+          "max": 16.455593,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 13.446148149476066
+        "throughput_mp_s": 16.124620364603754
       },
       "rust": {
         "wall_ms": {
-          "median": 17.0792455,
-          "p25": 16.93650875,
-          "p75": 17.466654249999998,
-          "min": 16.260475,
-          "max": 18.540668,
-          "n": 10
+          "median": 14.177485,
+          "p25": 13.928581,
+          "p75": 14.288363,
+          "min": 13.697143,
+          "max": 14.334752,
+          "n": 5
         },
         "codec_ms": {
-          "median": 16.083074500000002,
-          "p25": 15.980499000000002,
-          "p75": 16.45004075,
-          "min": 15.405758,
-          "max": 17.610873,
-          "n": 10
+          "median": 13.15683,
+          "p25": 13.146315,
+          "p75": 13.171442,
+          "min": 13.145233,
+          "max": 13.785286,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 0,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": null,
           "psnr_db": null
         },
-        "throughput_mp_s": 16.299371118376648
+        "throughput_mp_s": 19.9245562950954
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 11.66785,
+          "p25": 11.622442,
+          "p75": 11.758797,
+          "min": 11.560469,
+          "max": 13.809862,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 10.573965,
+          "p25": 10.509939,
+          "p75": 10.726084,
+          "min": 10.464721,
+          "max": 12.700104,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 24.79145713079247
+      },
+      "python": {
+        "wall_ms": {
+          "median": 2042.377474,
+          "p25": 2034.644081,
+          "p75": 2046.910618,
+          "min": 2034.593717,
+          "max": 2058.870441,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 2040.961525,
+          "p25": 2033.242033,
+          "p75": 2045.487318,
+          "min": 2033.161873,
+          "max": 2057.477088,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 0,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": null,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 0.1284414217460567
       },
       "bytes_ratio": null,
       "winner": "Rust",
-      "speedup": 1.2121963061229366
+      "speedup": 1.2356604896468222
     },
     {
       "task": "Encode PNG [photo.pam]",
@@ -348,63 +609,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 18.049429500000002,
-          "p25": 17.65351725,
-          "p75": 18.395993999999998,
-          "min": 17.33183,
-          "max": 19.604725,
-          "n": 10
+          "median": 14.993908,
+          "p25": 14.898293,
+          "p75": 15.086827,
+          "min": 14.230829,
+          "max": 15.584155,
+          "n": 5
         },
         "codec_ms": {
-          "median": 16.7253135,
-          "p25": 16.407846499999998,
-          "p75": 17.198060249999997,
-          "min": 16.226794,
-          "max": 18.326268,
-          "n": 10
+          "median": 13.801183,
+          "p25": 13.502363,
+          "p75": 13.972602,
+          "min": 13.465558,
+          "max": 14.477031,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 171296,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 15.673487973782974
+        "throughput_mp_s": 18.994313748321428
       },
       "rust": {
         "wall_ms": {
-          "median": 69.096754,
-          "p25": 67.762757,
-          "p75": 69.74938125,
-          "min": 66.675351,
-          "max": 75.782951,
-          "n": 10
+          "median": 61.270877,
+          "p25": 61.261263,
+          "p75": 61.330318,
+          "min": 61.00641,
+          "max": 61.438801,
+          "n": 5
         },
         "codec_ms": {
-          "median": 68.0183585,
-          "p25": 66.65972025,
-          "p75": 68.65391600000001,
-          "min": 65.591848,
-          "max": 74.682731,
-          "n": 10
+          "median": 60.579578,
+          "p25": 60.561141,
+          "p75": 60.616103,
+          "min": 60.340418,
+          "max": 60.716194,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 167611,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 3.8540183235971504
+        "throughput_mp_s": 4.327266855506983
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 59.363028,
+          "p25": 58.775504,
+          "p75": 59.476187,
+          "min": 58.687291,
+          "max": 59.666825,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 58.167189,
+          "p25": 57.539484,
+          "p75": 58.32151,
+          "min": 57.482248,
+          "max": 58.463915,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 165886,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 4.506733168762891
+      },
+      "python": {
+        "wall_ms": {
+          "median": 60.417214,
+          "p25": 60.287799,
+          "p75": 61.402506,
+          "min": 60.125795,
+          "max": 61.573573,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 59.090116,
+          "p25": 58.983787,
+          "p75": 60.019024,
+          "min": 58.852089,
+          "max": 60.227328,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 165808,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 4.436342619466172
       },
       "bytes_ratio": 1.021985430550501,
       "winner": "Go",
-      "speedup": 4.06679124430164
+      "speedup": 4.389448208896296
     },
     {
       "task": "Encode PNG [screenshot.pam]",
@@ -416,63 +735,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 7.8151385,
-          "p25": 6.540272,
-          "p75": 8.681628,
-          "min": 6.255342,
-          "max": 9.61745,
-          "n": 10
+          "median": 5.931153,
+          "p25": 5.615618,
+          "p75": 5.989031,
+          "min": 5.601396,
+          "max": 6.403914,
+          "n": 5
         },
         "codec_ms": {
-          "median": 5.229719,
-          "p25": 5.01481775,
-          "p75": 5.426932000000001,
-          "min": 4.967483,
-          "max": 7.516917,
-          "n": 10
+          "median": 5.030347,
+          "p25": 4.967323,
+          "p75": 5.031709,
+          "min": 4.65289,
+          "max": 5.146041,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 7687,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 50.12582894033121
+        "throughput_mp_s": 52.11250834186985
       },
       "rust": {
         "wall_ms": {
-          "median": 2.628946,
-          "p25": 2.5240765,
-          "p75": 2.75733975,
-          "min": 2.43786,
-          "max": 2.990894,
-          "n": 10
+          "median": 2.405379,
+          "p25": 2.384267,
+          "p75": 2.441463,
+          "min": 2.376756,
+          "max": 2.49261,
+          "n": 5
         },
         "codec_ms": {
-          "median": 1.8923455,
-          "p25": 1.8773140000000001,
-          "p75": 1.9242412500000001,
-          "min": 1.838417,
-          "max": 2.066554,
-          "n": 10
+          "median": 2.005256,
+          "p25": 1.998787,
+          "p75": 2.012388,
+          "min": 1.998636,
+          "max": 2.079949,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 3804,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 138.52861435715621
+        "throughput_mp_s": 130.72844564484535
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 6.337855,
+          "p25": 6.305065,
+          "p75": 6.3745,
+          "min": 6.255591,
+          "max": 6.382132,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 5.527146,
+          "p25": 5.51031,
+          "p75": 5.540436,
+          "min": 5.463018,
+          "max": 5.545122,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 4008,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 47.42845584321456
+      },
+      "python": {
+        "wall_ms": {
+          "median": 5.300795,
+          "p25": 5.275647,
+          "p75": 5.303879,
+          "min": 5.259362,
+          "max": 5.741437,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 4.538387,
+          "p25": 4.510305,
+          "p75": 4.553661,
+          "min": 4.507211,
+          "max": 4.980733,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 4008,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 57.76149103194592
       },
       "bytes_ratio": 2.0207676130389065,
       "winner": "Rust",
-      "speedup": 2.7636174260989868
+      "speedup": 2.5085809492653306
     },
     {
       "task": "Encode PNG [illustration.pam]",
@@ -484,63 +861,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 8.566454,
-          "p25": 8.3809495,
-          "p75": 8.65297675,
-          "min": 8.043101,
-          "max": 10.763546,
-          "n": 10
+          "median": 7.572963,
+          "p25": 7.433062,
+          "p75": 7.910572,
+          "min": 6.976065,
+          "max": 8.928042,
+          "n": 5
         },
         "codec_ms": {
-          "median": 7.360662,
-          "p25": 7.218741249999999,
-          "p75": 7.6134755,
-          "min": 7.042756,
-          "max": 9.968777,
-          "n": 10
+          "median": 6.545367,
+          "p25": 6.389313,
+          "p75": 6.874271,
+          "min": 6.346828,
+          "max": 7.794405,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 8910,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 35.61418796298485
+        "throughput_mp_s": 40.05031345072018
       },
       "rust": {
         "wall_ms": {
-          "median": 2.9897905,
-          "p25": 2.9593610000000004,
-          "p75": 3.03285975,
-          "min": 2.943619,
-          "max": 3.388132,
-          "n": 10
+          "median": 2.850218,
+          "p25": 2.848626,
+          "p75": 2.87859,
+          "min": 2.820353,
+          "max": 2.891721,
+          "n": 5
         },
         "codec_ms": {
-          "median": 2.3227095,
-          "p25": 2.30754875,
-          "p75": 2.3393852500000003,
-          "min": 2.300659,
-          "max": 2.367573,
-          "n": 10
+          "median": 2.456686,
+          "p25": 2.451718,
+          "p75": 2.457537,
+          "min": 2.442805,
+          "max": 2.479079,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 5517,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 112.86129410500968
+        "throughput_mp_s": 106.70635156466882
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 6.889335,
+          "p25": 6.867912,
+          "p75": 6.924267,
+          "min": 6.836906,
+          "max": 7.063747,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 6.080437,
+          "p25": 6.072726,
+          "p75": 6.094759,
+          "min": 6.071945,
+          "max": 6.162972,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 6119,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 43.112690749036624
+      },
+      "python": {
+        "wall_ms": {
+          "median": 6.45454,
+          "p25": 6.445637,
+          "p75": 6.50756,
+          "min": 6.444656,
+          "max": 6.510335,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 5.71637,
+          "p25": 5.696881,
+          "p75": 5.718052,
+          "min": 5.694527,
+          "max": 5.739675,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 6119,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 45.858473121928775
       },
       "bytes_ratio": 1.6150081566068515,
       "winner": "Rust",
-      "speedup": 3.1689981032927275
+      "speedup": 2.664307526480796
     },
     {
       "task": "Encode PNG [alpha.pam]",
@@ -552,63 +987,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 8.4966705,
-          "p25": 8.3504415,
-          "p75": 9.38726275,
-          "min": 7.740954,
-          "max": 13.411849,
-          "n": 10
+          "median": 7.715778,
+          "p25": 7.622047,
+          "p75": 8.08314,
+          "min": 7.439783,
+          "max": 8.655872,
+          "n": 5
         },
         "codec_ms": {
-          "median": 7.2546645000000005,
-          "p25": 6.92991875,
-          "p75": 7.572870249999999,
-          "min": 6.470435,
-          "max": 8.199548,
-          "n": 10
+          "median": 6.293959,
+          "p25": 6.031775,
+          "p75": 6.442292,
+          "min": 5.979205,
+          "max": 6.888433,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 14825,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 36.13454488488061
+        "throughput_mp_s": 41.65009654495684
       },
       "rust": {
         "wall_ms": {
-          "median": 4.951537500000001,
-          "p25": 4.83439675,
-          "p75": 5.0900715,
-          "min": 4.772336,
-          "max": 5.597318,
-          "n": 10
+          "median": 4.44724,
+          "p25": 4.406719,
+          "p75": 4.450646,
+          "min": 4.403414,
+          "max": 4.52638,
+          "n": 5
         },
         "codec_ms": {
-          "median": 4.0809065,
-          "p25": 4.027051,
-          "p75": 4.182823,
-          "min": 4.011859,
-          "max": 4.468245,
-          "n": 10
+          "median": 3.956282,
+          "p25": 3.9554,
+          "p75": 3.969582,
+          "min": 3.93489,
+          "max": 3.980378,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 10690,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 64.2367081921627
+        "throughput_mp_s": 66.26019075485519
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 9.957331,
+          "p25": 9.943088,
+          "p75": 9.973164,
+          "min": 9.901486,
+          "max": 10.067616,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 9.001081,
+          "p25": 8.952368,
+          "p75": 9.050356,
+          "min": 8.924886,
+          "max": 9.056665,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 10674,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 29.123613041589117
+      },
+      "python": {
+        "wall_ms": {
+          "median": 8.199055,
+          "p25": 8.193226,
+          "p75": 8.206506,
+          "min": 8.149471,
+          "max": 8.258034,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 7.374013,
+          "p25": 7.366062,
+          "p75": 7.380994,
+          "min": 7.35816,
+          "max": 7.441145,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 10661,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 35.549706787877916
       },
       "bytes_ratio": 1.3868101028999065,
       "winner": "Rust",
-      "speedup": 1.7777090702764202
+      "speedup": 1.590877242825461
     },
     {
       "task": "Encode JPEG [photo.pam]",
@@ -620,63 +1113,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 6.9150045,
-          "p25": 6.81364975,
-          "p75": 7.052459750000001,
-          "min": 6.448423,
-          "max": 7.81509,
-          "n": 10
+          "median": 6.041048,
+          "p25": 5.901509,
+          "p75": 6.271135,
+          "min": 5.804994,
+          "max": 7.233072,
+          "n": 5
         },
         "codec_ms": {
-          "median": 6.228988,
-          "p25": 6.0933775,
-          "p75": 6.33523,
-          "min": 5.804503,
-          "max": 6.894625,
-          "n": 10
+          "median": 5.253413,
+          "p25": 5.079031,
+          "p75": 5.298842,
+          "min": 4.959562,
+          "max": 5.42413,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 18501,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 38.448
         },
-        "throughput_mp_s": 42.08452480563455
+        "throughput_mp_s": 49.899750885757506
       },
       "rust": {
         "wall_ms": {
-          "median": 2.931649,
-          "p25": 2.78608425,
-          "p75": 3.0557335,
-          "min": 2.65444,
-          "max": 3.373318,
-          "n": 10
+          "median": 2.543036,
+          "p25": 2.538829,
+          "p75": 2.547182,
+          "min": 2.472459,
+          "max": 2.550918,
+          "n": 5
         },
         "codec_ms": {
-          "median": 2.1268705,
-          "p25": 1.9089532500000002,
-          "p75": 2.17865425,
-          "min": 1.877802,
-          "max": 2.39251,
-          "n": 10
+          "median": 2.10702,
+          "p25": 2.103214,
+          "p75": 2.121441,
+          "min": 2.094181,
+          "max": 2.125738,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 18575,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 38.176
         },
-        "throughput_mp_s": 123.25339036861905
+        "throughput_mp_s": 124.41457603629772
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 1.277992,
+          "p25": 1.243601,
+          "p75": 1.310551,
+          "min": 1.229039,
+          "max": 1.318233,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.508385,
+          "p25": 0.50496,
+          "p75": 0.527454,
+          "min": 0.500723,
+          "max": 0.534534,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 18521,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.424
+        },
+        "throughput_mp_s": 515.6407053709295
+      },
+      "python": {
+        "wall_ms": {
+          "median": 1.38238,
+          "p25": 1.378615,
+          "p75": 1.40943,
+          "min": 1.35646,
+          "max": 1.431033,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.641605,
+          "p25": 0.638581,
+          "p75": 0.658921,
+          "min": 0.621856,
+          "max": 0.669978,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 18521,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.463
+        },
+        "throughput_mp_s": 408.57536958097273
       },
       "bytes_ratio": 0.9960161507402423,
       "winner": "Rust",
-      "speedup": 2.9287105162256
+      "speedup": 2.493290524057674
     },
     {
       "task": "Encode JPEG [screenshot.pam]",
@@ -688,63 +1239,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 5.907844,
-          "p25": 5.8098367500000005,
-          "p75": 6.4686205,
-          "min": 5.726872,
-          "max": 6.754874,
-          "n": 10
+          "median": 5.632264,
+          "p25": 5.468528,
+          "p75": 6.165596,
+          "min": 5.274374,
+          "max": 7.230738,
+          "n": 5
         },
         "codec_ms": {
-          "median": 5.1917595,
-          "p25": 5.13171425,
-          "p75": 5.5383635,
-          "min": 5.049206,
-          "max": 6.012402,
-          "n": 10
+          "median": 4.937498,
+          "p25": 4.886821,
+          "p75": 5.013662,
+          "min": 4.843236,
+          "max": 5.135556,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 55900,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 30.689
         },
-        "throughput_mp_s": 50.49232345989833
+        "throughput_mp_s": 53.092477202016084
       },
       "rust": {
         "wall_ms": {
-          "median": 3.411185,
-          "p25": 3.38278725,
-          "p75": 3.47484225,
-          "min": 3.135484,
-          "max": 3.736643,
-          "n": 10
+          "median": 2.65876,
+          "p25": 2.649366,
+          "p75": 2.719021,
+          "min": 2.637248,
+          "max": 2.750418,
+          "n": 5
         },
         "codec_ms": {
-          "median": 2.5227095,
-          "p25": 2.466094,
-          "p75": 2.59104975,
-          "min": 2.370561,
-          "max": 2.718454,
-          "n": 10
+          "median": 2.305769,
+          "p25": 2.295072,
+          "p75": 2.307371,
+          "min": 2.27974,
+          "max": 2.350116,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 56551,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 29.82
         },
-        "throughput_mp_s": 103.91366901341593
+        "throughput_mp_s": 113.69048677469425
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 1.417312,
+          "p25": 1.412866,
+          "p75": 1.439486,
+          "min": 1.409651,
+          "max": 1.517152,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.630619,
+          "p25": 0.627144,
+          "p75": 0.634314,
+          "min": 0.623718,
+          "max": 0.637348,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 55977,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 30.681
+        },
+        "throughput_mp_s": 415.6931522837085
+      },
+      "python": {
+        "wall_ms": {
+          "median": 1.479886,
+          "p25": 1.457272,
+          "p75": 1.509241,
+          "min": 1.454849,
+          "max": 1.520648,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.738071,
+          "p25": 0.737469,
+          "p75": 0.751831,
+          "min": 0.726453,
+          "max": 0.764079,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 56041,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 30.681
+        },
+        "throughput_mp_s": 355.17450218203936
       },
       "bytes_ratio": 0.988488267227812,
       "winner": "Rust",
-      "speedup": 2.058009255524665
+      "speedup": 2.1413671534312413
     },
     {
       "task": "Encode JPEG [illustration.pam]",
@@ -756,63 +1365,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 5.561342,
-          "p25": 5.046158500000001,
-          "p75": 6.18245325,
-          "min": 4.545622,
-          "max": 8.969248,
-          "n": 10
+          "median": 4.979542,
+          "p25": 4.772941,
+          "p75": 5.458742,
+          "min": 4.633491,
+          "max": 5.558943,
+          "n": 5
         },
         "codec_ms": {
-          "median": 4.2794925,
-          "p25": 4.20823075,
-          "p75": 4.82340275,
-          "min": 3.882526,
-          "max": 5.509326,
-          "n": 10
+          "median": 4.208171,
+          "p25": 4.136073,
+          "p75": 4.212037,
+          "min": 4.053258,
+          "max": 4.285137,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 16992,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 31.194
         },
-        "throughput_mp_s": 61.25586153030996
+        "throughput_mp_s": 62.294046510942636
       },
       "rust": {
         "wall_ms": {
-          "median": 2.592117,
-          "p25": 2.521857,
-          "p75": 2.765877,
-          "min": 2.451559,
-          "max": 2.962481,
-          "n": 10
+          "median": 2.460812,
+          "p25": 2.460552,
+          "p75": 2.496595,
+          "min": 2.407953,
+          "max": 2.497157,
+          "n": 5
         },
         "codec_ms": {
-          "median": 1.8348244999999999,
-          "p25": 1.8231587500000002,
-          "p75": 1.84493375,
-          "min": 1.812233,
-          "max": 1.888287,
-          "n": 10
+          "median": 2.075553,
+          "p25": 2.06678,
+          "p75": 2.077866,
+          "min": 2.049263,
+          "max": 2.08029,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 17470,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 31.01
         },
-        "throughput_mp_s": 142.87142993784965
+        "throughput_mp_s": 126.30079790783465
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 1.254538,
+          "p25": 1.218082,
+          "p75": 1.366015,
+          "min": 1.174617,
+          "max": 1.368439,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.484179,
+          "p25": 0.474685,
+          "p75": 0.494404,
+          "min": 0.472711,
+          "max": 0.502586,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 17019,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 31.198
+        },
+        "throughput_mp_s": 541.4195989499751
+      },
+      "python": {
+        "wall_ms": {
+          "median": 1.327998,
+          "p25": 1.324223,
+          "p75": 1.33557,
+          "min": 1.319655,
+          "max": 1.376681,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.600994,
+          "p25": 0.592592,
+          "p75": 0.605221,
+          "min": 0.591139,
+          "max": 0.609396,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 17024,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 31.191
+        },
+        "throughput_mp_s": 436.1840550820807
       },
       "bytes_ratio": 0.9726388093875215,
       "winner": "Rust",
-      "speedup": 2.3323715701419947
+      "speedup": 2.027493877535288
     },
     {
       "task": "Encode WebP Lossy [photo.pam]",
@@ -824,63 +1491,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 47.446683,
-          "p25": 46.26920475,
-          "p75": 48.29611825,
-          "min": 43.698693,
-          "max": 59.499062,
-          "n": 10
+          "median": 18.388204,
+          "p25": 18.04712,
+          "p75": 18.578029,
+          "min": 17.969604,
+          "max": 18.985102,
+          "n": 5
         },
         "codec_ms": {
-          "median": 45.9209915,
-          "p25": 45.2927945,
-          "p75": 47.255437,
-          "min": 41.235316,
-          "max": 58.394999,
-          "n": 10
+          "median": 17.53468,
+          "p25": 17.380828,
+          "p75": 17.549231,
+          "min": 17.02327,
+          "max": 17.591155,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 11456,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 37.956
         },
-        "throughput_mp_s": 5.708587542148344
+        "throughput_mp_s": 14.950030453934716
       },
       "rust": {
         "wall_ms": {
-          "median": 19.9443945,
-          "p25": 19.569535000000002,
-          "p75": 20.33905925,
-          "min": 19.486407,
-          "max": 24.745518,
-          "n": 10
+          "median": 16.091108,
+          "p25": 16.089115,
+          "p75": 16.121363,
+          "min": 16.067934,
+          "max": 16.122365,
+          "n": 5
         },
         "codec_ms": {
-          "median": 18.8199135,
-          "p25": 18.5639255,
-          "p75": 19.471465499999997,
-          "min": 18.502741,
-          "max": 23.818331,
-          "n": 10
+          "median": 15.608521,
+          "p25": 15.602723,
+          "p75": 15.614501,
+          "min": 15.597306,
+          "max": 15.628993,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 9438,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 38.893
         },
-        "throughput_mp_s": 13.929075710151379
+        "throughput_mp_s": 16.79492887250496
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 7.414083,
+          "p25": 7.384159,
+          "p75": 7.422857,
+          "min": 7.353113,
+          "max": 7.494014,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 6.551746,
+          "p25": 6.526179,
+          "p75": 6.552097,
+          "min": 6.501,
+          "max": 6.55391,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9378,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.648
+        },
+        "throughput_mp_s": 40.01131912012462
+      },
+      "python": {
+        "wall_ms": {
+          "median": 7.03195,
+          "p25": 7.002014,
+          "p75": 7.069385,
+          "min": 6.958278,
+          "max": 7.078068,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 6.196251,
+          "p25": 6.190493,
+          "p75": 6.226247,
+          "min": 6.160278,
+          "max": 6.287069,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9378,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.648
+        },
+        "throughput_mp_s": 42.30687233296391
       },
       "bytes_ratio": 1.2138164865437593,
       "winner": "Rust",
-      "speedup": 2.44002139010894
+      "speedup": 1.1234043251119052
     },
     {
       "task": "Encode WebP Lossless [photo.pam]",
@@ -892,63 +1617,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 91.298492,
-          "p25": 89.99621475000001,
-          "p75": 97.936336,
-          "min": 86.680963,
-          "max": 124.935302,
-          "n": 10
+          "median": 90.57882,
+          "p25": 88.177387,
+          "p75": 90.604859,
+          "min": 87.551526,
+          "max": 90.98443,
+          "n": 5
         },
         "codec_ms": {
-          "median": 90.449147,
-          "p25": 89.1474695,
-          "p75": 96.87720574999999,
-          "min": 85.796899,
-          "max": 123.744976,
-          "n": 10
+          "median": 89.527078,
+          "p25": 87.49471,
+          "p75": 89.869893,
+          "min": 86.807976,
+          "max": 89.893218,
+          "n": 5
         },
         "net_of_startup_ms": null,
-        "out_bytes": 146178,
+        "out_bytes": 146160,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 2.898247343338683
+        "throughput_mp_s": 2.9280973517308357
       },
       "rust": {
         "wall_ms": {
-          "median": 3.65644,
-          "p25": 3.61953075,
-          "p75": 3.8746945000000004,
-          "min": 3.425774,
-          "max": 5.304703,
-          "n": 10
+          "median": 2.643757,
+          "p25": 2.626521,
+          "p75": 2.651699,
+          "min": 2.601845,
+          "max": 2.696437,
+          "n": 5
         },
         "codec_ms": {
-          "median": 2.854784,
-          "p25": 2.80270525,
-          "p75": 2.92005275,
-          "min": 2.788317,
-          "max": 3.139747,
-          "n": 10
+          "median": 2.211768,
+          "p25": 2.197165,
+          "p75": 2.214151,
+          "min": 2.194932,
+          "max": 2.222133,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 172622,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 91.82621172039636
+        "throughput_mp_s": 118.52237666880069
       },
-      "bytes_ratio": 0.8468097924945835,
+      "cpp": {
+        "wall_ms": {
+          "median": 129.673005,
+          "p25": 129.348596,
+          "p75": 130.538346,
+          "min": 129.193213,
+          "max": 130.630154,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 128.445538,
+          "p25": 128.100859,
+          "p75": 129.236797,
+          "min": 127.938014,
+          "max": 129.407494,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 113884,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 2.04089611894498
+      },
+      "python": {
+        "wall_ms": {
+          "median": 137.710005,
+          "p25": 137.648543,
+          "p75": 138.61737,
+          "min": 137.579709,
+          "max": 140.408805,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 136.263328,
+          "p25": 136.206193,
+          "p75": 137.128841,
+          "min": 136.126112,
+          "max": 138.98968,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 113474,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 1.9238044736438553
+      },
+      "bytes_ratio": 0.8467055184159609,
       "winner": "Rust",
-      "speedup": 31.683359231381427
+      "speedup": 40.47760795888176
     },
     {
       "task": "Encode WebP Lossy [screenshot.pam]",
@@ -960,63 +1743,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 54.053214499999996,
-          "p25": 52.6391115,
-          "p75": 61.946236250000005,
-          "min": 50.732651,
-          "max": 69.861091,
-          "n": 10
+          "median": 21.415879,
+          "p25": 21.037419,
+          "p75": 22.019828,
+          "min": 20.786472,
+          "max": 22.496614,
+          "n": 5
         },
         "codec_ms": {
-          "median": 50.7925175,
-          "p25": 50.36435025,
-          "p75": 60.896808,
-          "min": 49.131943,
-          "max": 67.517676,
-          "n": 10
+          "median": 20.535114,
+          "p25": 20.295863,
+          "p75": 21.116448,
+          "min": 20.225929,
+          "max": 21.932996,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 23106,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 32.173
         },
-        "throughput_mp_s": 5.161075152457249
+        "throughput_mp_s": 12.765646199967527
       },
       "rust": {
         "wall_ms": {
-          "median": 20.666051500000002,
-          "p25": 20.4461175,
-          "p75": 21.15942675,
-          "min": 19.675977,
-          "max": 21.642981,
-          "n": 10
+          "median": 16.22602,
+          "p25": 16.189757,
+          "p75": 16.29177,
+          "min": 16.16556,
+          "max": 16.435706,
+          "n": 5
         },
         "codec_ms": {
-          "median": 19.7889815,
-          "p25": 19.626313,
-          "p75": 20.33577175,
-          "min": 18.871171,
-          "max": 20.800776,
-          "n": 10
+          "median": 15.688733,
+          "p25": 15.688522,
+          "p75": 15.785899,
+          "min": 15.686819,
+          "max": 15.896205,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 15082,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 32.448
         },
-        "throughput_mp_s": 13.24696776334851
+        "throughput_mp_s": 16.709061209722925
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 7.918453,
+          "p25": 7.908117,
+          "p75": 7.946234,
+          "min": 7.857921,
+          "max": 8.124834,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 7.084688,
+          "p25": 7.054093,
+          "p75": 7.101073,
+          "min": 7.029034,
+          "max": 7.15828,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 15660,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 32.337
+        },
+        "throughput_mp_s": 37.00148828007669
+      },
+      "python": {
+        "wall_ms": {
+          "median": 7.736499,
+          "p25": 7.718812,
+          "p75": 7.742789,
+          "min": 7.667756,
+          "max": 7.846445,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 6.905879,
+          "p25": 6.903365,
+          "p75": 6.957798,
+          "min": 6.877216,
+          "max": 7.015925,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 15660,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 32.337
+        },
+        "throughput_mp_s": 37.95954142839746
       },
       "bytes_ratio": 1.5320249303805862,
       "winner": "Rust",
-      "speedup": 2.566707008139858
+      "speedup": 1.30890837392669
     },
     {
       "task": "Encode WebP Lossless [screenshot.pam]",
@@ -1028,63 +1869,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 94.7601665,
-          "p25": 84.3631855,
-          "p75": 97.50227525,
-          "min": 77.944064,
-          "max": 128.890517,
-          "n": 10
+          "median": 77.332041,
+          "p25": 76.895233,
+          "p75": 79.90394,
+          "min": 76.616033,
+          "max": 80.356992,
+          "n": 5
         },
         "codec_ms": {
-          "median": 93.520859,
-          "p25": 83.3830065,
-          "p75": 96.27227475000001,
-          "min": 76.878264,
-          "max": 127.88047,
-          "n": 10
+          "median": 76.679369,
+          "p25": 76.285156,
+          "p75": 79.240692,
+          "min": 76.023282,
+          "max": 79.60475,
+          "n": 5
         },
         "net_of_startup_ms": null,
-        "out_bytes": 1342,
+        "out_bytes": 1324,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 2.8030538085626437
+        "throughput_mp_s": 3.4187031455618784
       },
       "rust": {
         "wall_ms": {
-          "median": 1.962413,
-          "p25": 1.8727870000000002,
-          "p75": 2.0302135,
-          "min": 1.803692,
-          "max": 2.299137,
-          "n": 10
+          "median": 1.248629,
+          "p25": 1.239645,
+          "p75": 1.251853,
+          "min": 1.164872,
+          "max": 1.272214,
+          "n": 5
         },
         "codec_ms": {
-          "median": 1.0358435,
-          "p25": 1.026297,
-          "p75": 1.0601295,
-          "min": 0.992797,
-          "max": 1.334227,
-          "n": 10
+          "median": 0.773163,
+          "p25": 0.765902,
+          "p75": 0.776288,
+          "min": 0.749408,
+          "max": 0.79141,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 2866,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 253.07297868838293
+        "throughput_mp_s": 339.05398990898425
       },
-      "bytes_ratio": 0.46824842986741105,
+      "cpp": {
+        "wall_ms": {
+          "median": 5.492954,
+          "p25": 5.439313,
+          "p75": 6.331485,
+          "min": 5.389959,
+          "max": 6.333418,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 4.678649,
+          "p25": 4.602143,
+          "p75": 5.414095,
+          "min": 4.547521,
+          "max": 5.441968,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 770,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 56.02984964249295
+      },
+      "python": {
+        "wall_ms": {
+          "median": 5.846265,
+          "p25": 5.825184,
+          "p75": 5.857492,
+          "min": 5.777121,
+          "max": 6.95892,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 5.035456,
+          "p25": 5.020873,
+          "p75": 5.045361,
+          "min": 5.013803,
+          "max": 6.090633,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 756,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 52.05963471828569
+      },
+      "bytes_ratio": 0.4619678995115143,
       "winner": "Rust",
-      "speedup": 90.28473799372203
+      "speedup": 99.17620087872801
     },
     {
       "task": "Encode WebP Lossy [illustration.pam]",
@@ -1096,63 +1995,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 50.0102695,
-          "p25": 48.323006750000005,
-          "p75": 51.513405000000006,
-          "min": 46.761201,
-          "max": 62.674906,
-          "n": 10
+          "median": 15.808733,
+          "p25": 15.429212,
+          "p75": 15.838878,
+          "min": 15.256672,
+          "max": 16.036296,
+          "n": 5
         },
         "codec_ms": {
-          "median": 48.437708,
-          "p25": 46.87383625,
-          "p75": 50.2675,
-          "min": 45.500816,
-          "max": 61.662714,
-          "n": 10
+          "median": 15.038615,
+          "p25": 14.873466,
+          "p75": 15.151645,
+          "min": 14.738022,
+          "max": 15.518656,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 11864,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 31.745
         },
-        "throughput_mp_s": 5.4119819211924725
+        "throughput_mp_s": 17.431392452030988
       },
       "rust": {
         "wall_ms": {
-          "median": 17.7200545,
-          "p25": 17.4272365,
-          "p75": 17.87025825,
-          "min": 17.277915,
-          "max": 18.619392,
-          "n": 10
+          "median": 12.540035,
+          "p25": 12.535028,
+          "p75": 12.55636,
+          "min": 12.524723,
+          "max": 12.561858,
+          "n": 5
         },
         "codec_ms": {
-          "median": 16.844729,
-          "p25": 16.66132,
-          "p75": 16.9636125,
-          "min": 16.309864,
-          "max": 17.535165,
-          "n": 10
+          "median": 12.062848,
+          "p25": 12.061846,
+          "p75": 12.063319,
+          "min": 12.060815,
+          "max": 12.067184,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 9386,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 31.681
         },
-        "throughput_mp_s": 15.562375625039738
+        "throughput_mp_s": 21.73151812905211
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 6.262261,
+          "p25": 6.196482,
+          "p75": 6.31473,
+          "min": 6.158555,
+          "max": 6.333058,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 5.385332,
+          "p25": 5.370019,
+          "p75": 5.404661,
+          "min": 5.33103,
+          "max": 5.467405,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9348,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 31.643
+        },
+        "throughput_mp_s": 48.67740744674609
+      },
+      "python": {
+        "wall_ms": {
+          "median": 6.225185,
+          "p25": 6.21451,
+          "p75": 6.226016,
+          "min": 6.211755,
+          "max": 6.231796,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 5.424841,
+          "p25": 5.413885,
+          "p75": 5.427556,
+          "min": 5.41027,
+          "max": 5.44412,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9348,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 31.643
+        },
+        "throughput_mp_s": 48.32289093818602
       },
       "bytes_ratio": 1.2640102279991476,
       "winner": "Rust",
-      "speedup": 2.875540948150605
+      "speedup": 1.2466885929425622
     },
     {
       "task": "Encode WebP Lossless [illustration.pam]",
@@ -1164,63 +2121,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 93.345035,
-          "p25": 89.27300625,
-          "p75": 95.89409275,
-          "min": 81.826633,
-          "max": 112.305895,
-          "n": 10
+          "median": 77.720775,
+          "p25": 75.793666,
+          "p75": 77.884462,
+          "min": 75.653466,
+          "max": 78.406508,
+          "n": 5
         },
         "codec_ms": {
-          "median": 92.2020995,
-          "p25": 88.19033075,
-          "p75": 94.7806535,
-          "min": 80.763714,
-          "max": 110.972671,
-          "n": 10
+          "median": 77.09258,
+          "p25": 75.120704,
+          "p75": 77.264709,
+          "min": 75.014084,
+          "max": 77.74356,
+          "n": 5
         },
         "net_of_startup_ms": null,
-        "out_bytes": 2602,
+        "out_bytes": 2584,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 2.8431456704518965
+        "throughput_mp_s": 3.40037912857502
       },
       "rust": {
         "wall_ms": {
-          "median": 1.776532,
-          "p25": 1.70134375,
-          "p75": 1.91061075,
-          "min": 1.47655,
-          "max": 3.018251,
-          "n": 10
+          "median": 1.230742,
+          "p25": 1.22983,
+          "p75": 1.259335,
+          "min": 1.21023,
+          "max": 1.268699,
+          "n": 5
         },
         "codec_ms": {
-          "median": 1.0926585,
-          "p25": 1.05512375,
-          "p75": 1.107359,
-          "min": 0.920114,
-          "max": 1.154486,
-          "n": 10
+          "median": 0.823539,
+          "p25": 0.822287,
+          "p75": 0.823559,
+          "min": 0.821667,
+          "max": 0.826083,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 12226,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 239.91393468316036
+        "throughput_mp_s": 318.31400820119023
       },
-      "bytes_ratio": 0.2128251267789956,
+      "cpp": {
+        "wall_ms": {
+          "median": 10.357683,
+          "p25": 10.279976,
+          "p75": 10.364923,
+          "min": 10.180826,
+          "max": 10.695601,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 9.427292,
+          "p25": 9.415365,
+          "p75": 9.444048,
+          "min": 9.349806,
+          "max": 9.77086,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 1992,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 27.806924830587615
+      },
+      "python": {
+        "wall_ms": {
+          "median": 10.654256,
+          "p25": 10.63115,
+          "p75": 10.700438,
+          "min": 10.626734,
+          "max": 10.731265,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 9.82478,
+          "p25": 9.810406,
+          "p75": 9.839019,
+          "min": 9.799042,
+          "max": 9.850466,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 2012,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 26.681920612980647
+      },
+      "bytes_ratio": 0.21135285457222314,
       "winner": "Rust",
-      "speedup": 84.38327208363822
+      "speedup": 93.61132866810193
     },
     {
       "task": "Encode WebP Lossy [alpha.pam]",
@@ -1232,63 +2247,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 57.387571,
-          "p25": 55.5785055,
-          "p75": 58.3341825,
-          "min": 53.353587,
-          "max": 65.713067,
-          "n": 10
+          "median": 27.466903,
+          "p25": 27.382085,
+          "p75": 27.930721,
+          "min": 26.406297,
+          "max": 28.808451,
+          "n": 5
         },
         "codec_ms": {
-          "median": 56.218586,
-          "p25": 53.80978575,
-          "p75": 57.30457925,
-          "min": 51.87801,
-          "max": 64.5394,
-          "n": 10
+          "median": 26.278305,
+          "p25": 26.149872,
+          "p75": 26.52088,
+          "min": 25.785524,
+          "max": 27.3126,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 18670,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 30.684
         },
-        "throughput_mp_s": 4.66294189611955
+        "throughput_mp_s": 9.97568146042905
       },
       "rust": {
         "wall_ms": {
-          "median": 15.564445500000001,
-          "p25": 15.1149545,
-          "p75": 15.78857425,
-          "min": 14.847107,
-          "max": 20.925757,
-          "n": 10
+          "median": 12.050164,
+          "p25": 12.044616,
+          "p75": 12.071978,
+          "min": 12.034942,
+          "max": 12.088021,
+          "n": 5
         },
         "codec_ms": {
-          "median": 14.241756500000001,
-          "p25": 14.003219249999999,
-          "p75": 14.65770325,
-          "min": 13.672503,
-          "max": 19.769126,
-          "n": 10
+          "median": 11.501569,
+          "p25": 11.497233,
+          "p75": 11.518585,
+          "min": 11.482942,
+          "max": 11.544374,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 9276,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 30.862
         },
-        "throughput_mp_s": 18.406718300513
+        "throughput_mp_s": 22.79202081037813
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 23.888972,
+          "p25": 23.852026,
+          "p75": 24.063955,
+          "min": 23.634469,
+          "max": 24.077705,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 22.793774,
+          "p25": 22.758221,
+          "p75": 22.876749,
+          "min": 22.508324,
+          "max": 22.908307,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 8790,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 30.803
+        },
+        "throughput_mp_s": 11.500684353543209
+      },
+      "python": {
+        "wall_ms": {
+          "median": 23.824254,
+          "p25": 23.814289,
+          "p75": 23.883252,
+          "min": 23.784094,
+          "max": 23.899246,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 22.839052,
+          "p25": 22.826524,
+          "p75": 22.886163,
+          "min": 22.815236,
+          "max": 22.895447,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 8740,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 30.803
+        },
+        "throughput_mp_s": 11.477884458601872
       },
       "bytes_ratio": 2.0127210004312204,
       "winner": "Rust",
-      "speedup": 3.9474474935728607
+      "speedup": 2.284758279500823
     },
     {
       "task": "Encode WebP Lossless [alpha.pam]",
@@ -1300,63 +2373,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 75.1859485,
-          "p25": 72.66893725,
-          "p75": 76.04815099999999,
-          "min": 70.676936,
-          "max": 80.251956,
-          "n": 10
+          "median": 74.186694,
+          "p25": 73.996108,
+          "p75": 77.47447,
+          "min": 73.358299,
+          "max": 81.464952,
+          "n": 5
         },
         "codec_ms": {
-          "median": 74.1653165,
-          "p25": 71.5424455,
-          "p75": 75.04827525,
-          "min": 69.639197,
-          "max": 79.09744,
-          "n": 10
+          "median": 73.443496,
+          "p25": 73.240612,
+          "p75": 76.637329,
+          "min": 72.652386,
+          "max": 78.679172,
+          "n": 5
         },
         "net_of_startup_ms": null,
-        "out_bytes": 7940,
+        "out_bytes": 7922,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 3.5345901881238513
+        "throughput_mp_s": 3.5693289981729626
       },
       "rust": {
         "wall_ms": {
-          "median": 1.7959014999999998,
-          "p25": 1.7293984999999998,
-          "p75": 1.8652962499999999,
-          "min": 1.659692,
-          "max": 2.643009,
-          "n": 10
+          "median": 1.19663,
+          "p25": 1.166094,
+          "p75": 1.353095,
+          "min": 1.162149,
+          "max": 1.361708,
+          "n": 5
         },
         "codec_ms": {
-          "median": 0.928885,
-          "p25": 0.8999515,
-          "p75": 0.9666374999999999,
-          "min": 0.866811,
-          "max": 1.207189,
-          "n": 10
+          "median": 0.73124,
+          "p25": 0.729256,
+          "p75": 0.741225,
+          "min": 0.722086,
+          "max": 0.75093,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 9910,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 282.21362170774637
+        "throughput_mp_s": 358.49242382801816
       },
-      "bytes_ratio": 0.8012108980827447,
+      "cpp": {
+        "wall_ms": {
+          "median": 44.457699,
+          "p25": 42.226043,
+          "p75": 44.493613,
+          "min": 42.221626,
+          "max": 45.004491,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 43.19534,
+          "p25": 41.04096,
+          "p75": 43.231194,
+          "min": 41.013028,
+          "max": 43.718116,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 5616,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 6.0688027921530425
+      },
+      "python": {
+        "wall_ms": {
+          "median": 46.814453,
+          "p25": 46.802045,
+          "p75": 46.821885,
+          "min": 46.751249,
+          "max": 46.968916,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 45.65512,
+          "p25": 45.618575,
+          "p75": 45.659266,
+          "min": 45.585005,
+          "max": 45.751886,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 5564,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 5.741831365244468
+      },
+      "bytes_ratio": 0.7993945509586277,
       "winner": "Rust",
-      "speedup": 79.8433783514644
+      "speedup": 100.43692358186094
     },
     {
       "task": "Encode AVIF Lossy [photo.pam]",
@@ -1368,63 +2499,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 70.4093805,
-          "p25": 68.74837450000001,
-          "p75": 74.02989299999999,
-          "min": 66.408115,
-          "max": 88.476741,
-          "n": 10
+          "median": 54.295996,
+          "p25": 53.714542,
+          "p75": 54.989891,
+          "min": 53.666229,
+          "max": 55.964707,
+          "n": 5
         },
         "codec_ms": {
-          "median": 68.506574,
-          "p25": 66.38580125000001,
-          "p75": 72.14181549999999,
-          "min": 64.497821,
-          "max": 86.833297,
-          "n": 10
+          "median": 53.337615,
+          "p25": 52.986337,
+          "p75": 54.054724,
+          "min": 52.949531,
+          "max": 55.181008,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 10788,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 41.482
         },
-        "throughput_mp_s": 3.8265524707161678
+        "throughput_mp_s": 4.914805433276309
       },
       "rust": {
         "wall_ms": {
-          "median": 246.5392385,
-          "p25": 242.2675165,
-          "p75": 248.818593,
-          "min": 234.695226,
-          "max": 263.881998,
-          "n": 10
+          "median": 271.626644,
+          "p25": 270.113458,
+          "p75": 272.20874,
+          "min": 266.721536,
+          "max": 275.471086,
+          "n": 5
         },
         "codec_ms": {
-          "median": 245.52790449999998,
-          "p25": 241.26765975,
-          "p75": 247.81613575,
-          "min": 233.68017,
-          "max": 262.784607,
-          "n": 10
+          "median": 270.798989,
+          "p25": 269.262148,
+          "p75": 271.375276,
+          "min": 265.916575,
+          "max": 274.690442,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 14379,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 46.732
         },
-        "throughput_mp_s": 1.0676749778557248
+        "throughput_mp_s": 0.9680390645771576
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 31.637787,
+          "p25": 31.630776,
+          "p75": 31.773311,
+          "min": 31.610645,
+          "max": 35.778605,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 30.612484,
+          "p25": 30.601618,
+          "p75": 30.738444,
+          "min": 30.577792,
+          "max": 34.632471,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9265,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 41.424
+        },
+        "throughput_mp_s": 8.563303781555263
+      },
+      "python": {
+        "wall_ms": {
+          "median": 35.828008,
+          "p25": 35.811645,
+          "p75": 35.952196,
+          "min": 35.788559,
+          "max": 39.270277,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 34.827264,
+          "p25": 34.79158,
+          "p75": 34.923899,
+          "min": 34.782596,
+          "max": 38.244793,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 12673,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 41.934
+        },
+        "throughput_mp_s": 7.526976566404987
       },
       "bytes_ratio": 0.7502607969956187,
       "winner": "Go",
-      "speedup": 3.584005010964349
+      "speedup": 5.077073449947097
     },
     {
       "task": "Encode AVIF Lossy [screenshot.pam]",
@@ -1436,63 +2625,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 108.0362375,
-          "p25": 100.805732,
-          "p75": 116.01303025,
-          "min": 98.699079,
-          "max": 123.765624,
-          "n": 10
+          "median": 76.955229,
+          "p25": 76.890872,
+          "p75": 77.785026,
+          "min": 76.612093,
+          "max": 77.823624,
+          "n": 5
         },
         "codec_ms": {
-          "median": 104.9505825,
-          "p25": 98.92783425,
-          "p75": 113.07538475,
-          "min": 97.620001,
-          "max": 117.520066,
-          "n": 10
+          "median": 76.050157,
+          "p25": 75.823937,
+          "p75": 76.212982,
+          "min": 75.464446,
+          "max": 76.526945,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 38247,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 33.058
         },
-        "throughput_mp_s": 2.497785088520114
+        "throughput_mp_s": 3.446988281694146
       },
       "rust": {
         "wall_ms": {
-          "median": 255.012402,
-          "p25": 253.99504875,
-          "p75": 262.72663774999995,
-          "min": 241.846485,
-          "max": 347.292089,
-          "n": 10
+          "median": 279.716492,
+          "p25": 278.747745,
+          "p75": 280.186909,
+          "min": 278.576417,
+          "max": 285.110475,
+          "n": 5
         },
         "codec_ms": {
-          "median": 254.02785949999998,
-          "p25": 252.95655899999997,
-          "p75": 261.7808845,
-          "min": 240.844219,
-          "max": 346.267288,
-          "n": 10
+          "median": 278.839053,
+          "p25": 277.884957,
+          "p75": 279.357662,
+          "min": 277.74066,
+          "max": 284.259505,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 27173,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 45.283
         },
-        "throughput_mp_s": 1.031949804702425
+        "throughput_mp_s": 0.9401265611097882
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 193.592893,
+          "p25": 181.139953,
+          "p75": 194.484564,
+          "min": 179.674178,
+          "max": 194.922333,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 192.378116,
+          "p25": 179.933458,
+          "p75": 193.295316,
+          "min": 178.452741,
+          "max": 193.697902,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 2529,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 33.484
+        },
+        "throughput_mp_s": 1.3626497932852195
+      },
+      "python": {
+        "wall_ms": {
+          "median": 80.757177,
+          "p25": 77.7276,
+          "p75": 81.05839,
+          "min": 77.670657,
+          "max": 81.070408,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 79.501889,
+          "p25": 76.495487,
+          "p75": 79.805735,
+          "min": 76.447708,
+          "max": 79.815521,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 2661,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 33.455
+        },
+        "throughput_mp_s": 3.297330457141716
       },
       "bytes_ratio": 1.4075368932396128,
       "winner": "Go",
-      "speedup": 2.420452116118555
+      "speedup": 3.6665151526248656
     },
     {
       "task": "Encode JXL Lossy [photo.pam]",
@@ -1504,63 +2751,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 49.618349499999994,
-          "p25": 48.797911750000004,
-          "p75": 50.92572825,
-          "min": 47.847168,
-          "max": 51.698071,
-          "n": 10
+          "median": 47.814118,
+          "p25": 47.613357,
+          "p75": 49.347314,
+          "min": 47.440136,
+          "max": 49.445923,
+          "n": 5
         },
         "codec_ms": {
-          "median": 48.6093605,
-          "p25": 47.780255249999996,
-          "p75": 49.62270125,
-          "min": 46.913553,
-          "max": 50.690412,
-          "n": 10
+          "median": 46.95036,
+          "p25": 46.855788,
+          "p75": 47.726126,
+          "min": 46.237187,
+          "max": 47.815351,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 11961,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 38.254
         },
-        "throughput_mp_s": 5.3928707825728335
+        "throughput_mp_s": 5.5834289662528676
       },
       "rust": {
         "wall_ms": {
-          "median": 13.3528205,
-          "p25": 13.1816775,
-          "p75": 13.817235,
-          "min": 12.905361,
-          "max": 14.661215,
-          "n": 10
+          "median": 11.036979,
+          "p25": 10.982447,
+          "p75": 11.066012,
+          "min": 10.934354,
+          "max": 12.539538,
+          "n": 5
         },
         "codec_ms": {
-          "median": 12.6313545,
-          "p25": 12.522204,
-          "p75": 13.1615385,
-          "min": 12.251693,
-          "max": 13.952986,
-          "n": 10
+          "median": 10.525419,
+          "p25": 10.521574,
+          "p75": 10.59874,
+          "min": 10.463907,
+          "max": 11.974489,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 10765,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 39.411
         },
-        "throughput_mp_s": 20.75343542927245
+        "throughput_mp_s": 24.905801849788592
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 5.903629,
+          "p25": 5.897429,
+          "p75": 5.979783,
+          "min": 5.813854,
+          "max": 6.042878,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 4.985588,
+          "p25": 4.972057,
+          "p75": 5.019369,
+          "min": 4.920039,
+          "max": 5.104096,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 10459,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 37.995
+        },
+        "throughput_mp_s": 52.58035762281199
+      },
+      "python": {
+        "wall_ms": {
+          "median": 6.036649,
+          "p25": 5.935267,
+          "p75": 6.114155,
+          "min": 5.90458,
+          "max": 6.149138,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 5.184887,
+          "p25": 5.111377,
+          "p75": 5.218518,
+          "min": 5.085088,
+          "max": 5.262194,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 10828,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.298
+        },
+        "throughput_mp_s": 50.55925037517693
       },
       "bytes_ratio": 1.1111007895959126,
       "winner": "Rust",
-      "speedup": 3.848309419231326
+      "speedup": 4.460664226288759
     },
     {
       "task": "Encode JXL Lossless [photo.pam]",
@@ -1572,63 +2877,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 218.91583550000001,
-          "p25": 214.16208175,
-          "p75": 221.87732774999998,
-          "min": 209.134303,
-          "max": 233.618655,
-          "n": 10
+          "median": 205.219153,
+          "p25": 203.42846,
+          "p75": 206.280439,
+          "min": 201.32071,
+          "max": 208.363333,
+          "n": 5
         },
         "codec_ms": {
-          "median": 217.92854799999998,
-          "p25": 213.13635975,
-          "p75": 220.98409000000004,
-          "min": 208.197291,
-          "max": 232.176752,
-          "n": 10
+          "median": 204.564359,
+          "p25": 202.744492,
+          "p75": 205.567086,
+          "min": 200.641919,
+          "max": 207.162456,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 139516,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 1.2028896737292079
+        "throughput_mp_s": 1.2814744527417896
       },
       "rust": {
         "wall_ms": {
-          "median": 29.0259115,
-          "p25": 28.25078575,
-          "p75": 29.99629775,
-          "min": 27.752244,
-          "max": 30.916173,
-          "n": 10
+          "median": 23.30598,
+          "p25": 23.269205,
+          "p75": 23.3661,
+          "min": 23.238579,
+          "max": 24.961499,
+          "n": 5
         },
         "codec_ms": {
-          "median": 28.202626000000002,
-          "p25": 27.471835499999997,
-          "p75": 29.17722275,
-          "min": 26.884528,
-          "max": 30.116018,
-          "n": 10
+          "median": 22.707471,
+          "p25": 22.637395,
+          "p75": 22.726358,
+          "min": 22.603153,
+          "max": 24.312954,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 171924,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 9.295020967196457
+        "throughput_mp_s": 11.544394353734942
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 19.418774,
+          "p25": 19.213225,
+          "p75": 19.453787,
+          "min": 19.125023,
+          "max": 20.024906,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 18.342596,
+          "p25": 18.084729,
+          "p75": 18.392121,
+          "min": 18.073902,
+          "max": 18.989168,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 141872,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 14.291543029132844
+      },
+      "python": {
+        "wall_ms": {
+          "median": 18.074913,
+          "p25": 17.870806,
+          "p75": 18.549056,
+          "min": 17.361069,
+          "max": 19.823223,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 16.984804,
+          "p25": 16.749991,
+          "p75": 17.366858,
+          "min": 16.23138,
+          "max": 18.696187,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 141850,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 15.43403150251248
       },
       "bytes_ratio": 0.8114981038133129,
       "winner": "Rust",
-      "speedup": 7.727243129770964
+      "speedup": 9.008680843410522
     },
     {
       "task": "Encode JXL Lossy [screenshot.pam]",
@@ -1640,63 +3003,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 77.822712,
-          "p25": 76.40269075,
-          "p75": 87.20393575,
-          "min": 74.136948,
-          "max": 108.559921,
-          "n": 10
+          "median": 74.473763,
+          "p25": 74.413912,
+          "p75": 77.234425,
+          "min": 73.634861,
+          "max": 78.352957,
+          "n": 5
         },
         "codec_ms": {
-          "median": 76.4010645,
-          "p25": 74.46709924999999,
-          "p75": 84.544864,
-          "min": 72.668797,
-          "max": 107.656527,
-          "n": 10
+          "median": 73.744866,
+          "p25": 73.193246,
+          "p75": 75.525234,
+          "min": 73.018374,
+          "max": 77.15147,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 30793,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 31.833
         },
-        "throughput_mp_s": 3.431156381335498
+        "throughput_mp_s": 3.5547423735233306
       },
       "rust": {
         "wall_ms": {
-          "median": 20.952181500000002,
-          "p25": 20.76920225,
-          "p75": 22.741814749999996,
-          "min": 20.027924,
-          "max": 23.592609,
-          "n": 10
+          "median": 17.246077,
+          "p25": 17.2084,
+          "p75": 17.274209,
+          "min": 17.189923,
+          "max": 17.353909,
+          "n": 5
         },
         "codec_ms": {
-          "median": 19.8517215,
-          "p25": 19.718779499999997,
-          "p75": 20.125482749999996,
-          "min": 19.267587,
-          "max": 22.831849,
-          "n": 10
+          "median": 16.707226,
+          "p25": 16.597361,
+          "p75": 16.710261,
+          "min": 16.591973,
+          "max": 16.806545,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 33987,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 31.849
         },
-        "throughput_mp_s": 13.20510163312537
+        "throughput_mp_s": 15.690456333086056
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 8.17845,
+          "p25": 8.102435,
+          "p75": 8.198239,
+          "min": 8.073472,
+          "max": 8.203368,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 7.197365,
+          "p25": 7.151375,
+          "p75": 7.247029,
+          "min": 7.139267,
+          "max": 7.270494,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 31432,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 31.667
+        },
+        "throughput_mp_s": 36.42221840909833
+      },
+      "python": {
+        "wall_ms": {
+          "median": 8.424139,
+          "p25": 8.36422,
+          "p75": 8.459302,
+          "min": 8.273502,
+          "max": 8.58422,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 7.552278,
+          "p25": 7.448021,
+          "p75": 7.556544,
+          "min": 7.380309,
+          "max": 7.610746,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 32023,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 31.771
+        },
+        "throughput_mp_s": 34.71058666007792
       },
       "bytes_ratio": 0.9060228911054227,
       "winner": "Rust",
-      "speedup": 3.8485863555964155
+      "speedup": 4.413950346993571
     },
     {
       "task": "Encode JXL Lossless [screenshot.pam]",
@@ -1708,63 +3129,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 180.55189000000001,
-          "p25": 173.71300125,
-          "p75": 187.1993315,
-          "min": 167.991303,
-          "max": 216.533664,
-          "n": 10
+          "median": 154.779806,
+          "p25": 152.526478,
+          "p75": 156.183607,
+          "min": 151.831603,
+          "max": 157.082269,
+          "n": 5
         },
         "codec_ms": {
-          "median": 179.39896249999998,
-          "p25": 172.73835825,
-          "p75": 186.0946035,
-          "min": 166.945382,
-          "max": 215.647903,
-          "n": 10
+          "median": 154.069688,
+          "p25": 151.840516,
+          "p75": 155.532919,
+          "min": 151.168145,
+          "max": 156.419674,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 4522,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 1.4612347604853066
+        "throughput_mp_s": 1.7014638207094959
       },
       "rust": {
         "wall_ms": {
-          "median": 19.751328,
-          "p25": 19.26536875,
-          "p75": 20.1246915,
-          "min": 18.658077,
-          "max": 23.024519,
-          "n": 10
+          "median": 20.602955,
+          "p25": 20.563365,
+          "p75": 20.652159,
+          "min": 20.551528,
+          "max": 20.658178,
+          "n": 5
         },
         "codec_ms": {
-          "median": 18.898571500000003,
-          "p25": 18.398372000000002,
-          "p75": 19.269783500000003,
-          "min": 17.878655,
-          "max": 22.082391,
-          "n": 10
+          "median": 20.033008,
+          "p25": 20.001571,
+          "p75": 20.053058,
+          "min": 19.94768,
+          "max": 20.115482,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 6998,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 13.871101315779342
+        "throughput_mp_s": 13.085603519950674
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 18.168915,
+          "p25": 17.671146,
+          "p75": 18.625091,
+          "min": 17.574761,
+          "max": 19.157391,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 17.173588,
+          "p25": 16.625874,
+          "p75": 17.618737,
+          "min": 16.577751,
+          "max": 18.093561,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 11612,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 15.264369915011352
+      },
+      "python": {
+        "wall_ms": {
+          "median": 18.50522,
+          "p25": 18.379321,
+          "p75": 18.548716,
+          "min": 17.91305,
+          "max": 18.633023,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 17.590775,
+          "p25": 17.34809,
+          "p75": 17.615622,
+          "min": 16.953916,
+          "max": 17.6544,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 5641,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 14.902356490831131
       },
       "bytes_ratio": 0.6461846241783367,
       "winner": "Rust",
-      "speedup": 9.492726077206415
+      "speedup": 7.690791517679223
     },
     {
       "task": "Decode PNG [photo.png]",
@@ -1776,63 +3255,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 9.5737645,
-          "p25": 8.795974750000001,
-          "p75": 11.321926249999999,
-          "min": 7.710106,
-          "max": 12.081664,
-          "n": 10
+          "median": 6.030379,
+          "p25": 5.844309,
+          "p75": 6.245313,
+          "min": 5.829127,
+          "max": 6.690111,
+          "n": 5
         },
         "codec_ms": {
-          "median": 8.776742500000001,
-          "p25": 8.0934085,
-          "p75": 10.52868625,
-          "min": 6.846805,
-          "max": 11.203618,
-          "n": 10
+          "median": 5.609507,
+          "p25": 5.407803,
+          "p75": 5.805141,
+          "min": 5.394623,
+          "max": 6.243639,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 29.868029055199006
+        "throughput_mp_s": 46.732092499394334
       },
       "rust": {
         "wall_ms": {
-          "median": 2.9231415,
-          "p25": 2.8783897499999997,
-          "p75": 2.94798,
-          "min": 2.789727,
-          "max": 3.375323,
-          "n": 10
+          "median": 1.953298,
+          "p25": 1.912105,
+          "p75": 1.959066,
+          "min": 1.899727,
+          "max": 1.978335,
+          "n": 5
         },
         "codec_ms": {
-          "median": 2.30021,
-          "p25": 2.21467875,
-          "p75": 2.36123975,
-          "min": 2.132092,
-          "max": 2.629183,
-          "n": 10
+          "median": 1.570522,
+          "p25": 1.564032,
+          "p75": 1.578534,
+          "min": 1.558985,
+          "max": 1.585314,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 113.96524665139269
+        "throughput_mp_s": 166.91520398950158
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 3.803069,
+          "p25": 3.761968,
+          "p75": 3.874097,
+          "min": 3.732533,
+          "max": 3.880526,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 3.105871,
+          "p25": 3.083718,
+          "p75": 3.10588,
+          "min": 3.070308,
+          "max": 3.115445,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 84.40273275998906
+      },
+      "python": {
+        "wall_ms": {
+          "median": 4.495421,
+          "p25": 4.473368,
+          "p75": 4.499657,
+          "min": 4.466137,
+          "max": 4.576523,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 3.307113,
+          "p25": 3.306483,
+          "p75": 3.329928,
+          "min": 3.300144,
+          "max": 3.345682,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 79.26671994576539
       },
       "bytes_ratio": 1.0,
       "winner": "Rust",
-      "speedup": 3.815626616700215
+      "speedup": 3.571746845953129
     },
     {
       "task": "Decode JPEG [photo.jpg]",
@@ -1844,63 +3381,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 7.5621325,
-          "p25": 6.81000925,
-          "p75": 7.8582545,
-          "min": 5.652316,
-          "max": 8.705867,
-          "n": 10
+          "median": 4.418736,
+          "p25": 4.284294,
+          "p75": 4.437594,
+          "min": 4.003101,
+          "max": 4.743143,
+          "n": 5
         },
         "codec_ms": {
-          "median": 6.1301545,
-          "p25": 4.66341475,
-          "p75": 6.808331249999999,
-          "min": 4.277246,
-          "max": 6.965771,
-          "n": 10
+          "median": 3.852904,
+          "p25": 3.668027,
+          "p75": 4.038984,
+          "min": 3.641948,
+          "max": 4.088638,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 46.868
         },
-        "throughput_mp_s": 42.76303313399361
+        "throughput_mp_s": 68.03803053489004
       },
       "rust": {
         "wall_ms": {
-          "median": 1.5862635,
-          "p25": 1.54993325,
-          "p75": 1.7029245,
-          "min": 1.481261,
-          "max": 2.126818,
-          "n": 10
+          "median": 0.864551,
+          "p25": 0.85729,
+          "p75": 0.874615,
+          "min": 0.847755,
+          "max": 0.912482,
+          "n": 5
         },
         "codec_ms": {
-          "median": 1.0591435,
-          "p25": 0.9789889999999999,
-          "p75": 1.0826355,
-          "min": 0.96042,
-          "max": 1.229228,
-          "n": 10
+          "median": 0.577509,
+          "p25": 0.577008,
+          "p75": 0.599181,
+          "min": 0.570728,
+          "max": 0.623087,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 55.534
         },
-        "throughput_mp_s": 247.50564961216304
+        "throughput_mp_s": 453.9219302210008
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 1.119955,
+          "p25": 1.100715,
+          "p75": 1.12371,
+          "min": 1.089388,
+          "max": 1.171392,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.568986,
+          "p25": 0.542916,
+          "p75": 0.583448,
+          "min": 0.528775,
+          "max": 0.589026,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 460.7213534252161
+      },
+      "python": {
+        "wall_ms": {
+          "median": 1.824935,
+          "p25": 1.815651,
+          "p75": 1.871044,
+          "min": 1.813337,
+          "max": 1.910283,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 0.750719,
+          "p25": 0.745211,
+          "p75": 0.77121,
+          "min": 0.721085,
+          "max": 0.786783,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 349.1905759678388
       },
       "bytes_ratio": 1.0,
       "winner": "Rust",
-      "speedup": 5.787841307622621
+      "speedup": 6.671591265244351
     },
     {
       "task": "Decode WEBP [photo.webp]",
@@ -1912,63 +3507,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 18.769862,
-          "p25": 18.1296855,
-          "p75": 19.2565675,
-          "min": 17.512937,
-          "max": 22.095307,
-          "n": 10
+          "median": 3.142346,
+          "p25": 3.120173,
+          "p75": 3.467185,
+          "min": 3.109657,
+          "max": 3.717291,
+          "n": 5
         },
         "codec_ms": {
-          "median": 18.143152999999998,
-          "p25": 17.320829500000002,
-          "p75": 18.59886025,
-          "min": 16.869066,
-          "max": 21.373696,
-          "n": 10
+          "median": 2.817898,
+          "p25": 2.759981,
+          "p75": 3.117969,
+          "min": 2.484907,
+          "max": 3.168906,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 14.448646274437525
+        "throughput_mp_s": 93.02820755045072
       },
       "rust": {
         "wall_ms": {
-          "median": 3.6988255,
-          "p25": 3.57410025,
-          "p75": 3.9981895000000005,
-          "min": 3.442414,
-          "max": 4.201582,
-          "n": 10
+          "median": 2.791778,
+          "p25": 2.754332,
+          "p75": 2.804027,
+          "min": 2.749425,
+          "max": 2.85257,
+          "n": 5
         },
         "codec_ms": {
-          "median": 3.1474345,
-          "p25": 3.0490449999999996,
-          "p75": 3.45590725,
-          "min": 2.947198,
-          "max": 3.655493,
-          "n": 10
+          "median": 2.489735,
+          "p25": 2.464015,
+          "p75": 2.49962,
+          "min": 2.451247,
+          "max": 2.560341,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": true,
           "psnr_db": null
         },
-        "throughput_mp_s": 83.28815103221369
+        "throughput_mp_s": 105.28992041321666
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 1.843793,
+          "p25": 1.754659,
+          "p75": 1.856312,
+          "min": 1.741439,
+          "max": 1.907969,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 1.327376,
+          "p25": 1.282179,
+          "p75": 1.32945,
+          "min": 1.267767,
+          "max": 1.338123,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 197.49038704933645
+      },
+      "python": {
+        "wall_ms": {
+          "median": 2.628804,
+          "p25": 2.614272,
+          "p75": 2.641323,
+          "min": 2.588153,
+          "max": 2.721293,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 1.545595,
+          "p25": 1.536661,
+          "p75": 1.548669,
+          "min": 1.518383,
+          "max": 1.568068,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 169.60717393625106
       },
       "bytes_ratio": 1.0,
       "winner": "Rust",
-      "speedup": 5.764425915773623
+      "speedup": 1.1318063970663546
     },
     {
       "task": "Decode AVIF [photo.avif]",
@@ -1980,63 +3633,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 6.234563,
-          "p25": 5.603661,
-          "p75": 6.917945250000001,
-          "min": 4.969096,
-          "max": 7.770894,
-          "n": 10
+          "median": 3.636428,
+          "p25": 3.608207,
+          "p75": 3.650861,
+          "min": 3.372732,
+          "max": 3.687596,
+          "n": 5
         },
         "codec_ms": {
-          "median": 5.5407495,
-          "p25": 4.743293250000001,
-          "p75": 6.262579499999999,
-          "min": 4.38941,
-          "max": 6.996856,
-          "n": 10
+          "median": 3.226402,
+          "p25": 3.133763,
+          "p75": 3.240003,
+          "min": 3.069957,
+          "max": 3.256007,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 53.913
         },
-        "throughput_mp_s": 47.312010766774414
+        "throughput_mp_s": 81.24963969152014
       },
       "rust": {
         "wall_ms": {
-          "median": 14.204015,
-          "p25": 12.8214665,
-          "p75": 15.149589499999998,
-          "min": 12.150562,
-          "max": 24.835286,
-          "n": 10
+          "median": 8.739543,
+          "p25": 8.674766,
+          "p75": 8.789839,
+          "min": 8.67093,
+          "max": 8.896329,
+          "n": 5
         },
         "codec_ms": {
-          "median": 13.570999,
-          "p25": 12.240315749999999,
-          "p75": 14.5392595,
-          "min": 11.597236,
-          "max": 24.241795,
-          "n": 10
+          "median": 8.373633,
+          "p25": 8.341705,
+          "p75": 8.448496,
+          "min": 8.319081,
+          "max": 8.528606,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 53.913
         },
-        "throughput_mp_s": 19.316485101796854
+        "throughput_mp_s": 31.305885987599407
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 2.152137,
+          "p25": 2.018535,
+          "p75": 2.163053,
+          "min": 1.994971,
+          "max": 2.191115,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 1.543822,
+          "p25": 1.502058,
+          "p75": 1.607999,
+          "min": 1.492985,
+          "max": 1.613327,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 169.80195903413735
+      },
+      "python": {
+        "wall_ms": {
+          "median": 3.026612,
+          "p25": 3.016978,
+          "p75": 3.036026,
+          "min": 2.99239,
+          "max": 3.083427,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 1.891354,
+          "p25": 1.88847,
+          "p75": 1.914089,
+          "min": 1.8882,
+          "max": 1.918265,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 138.6012348825233
       },
       "bytes_ratio": 1.0,
       "winner": "Go",
-      "speedup": 2.4493074447780034
+      "speedup": 2.5953470770226397
     },
     {
       "task": "Decode JXL [photo.jxl]",
@@ -2048,63 +3759,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 12.9995945,
-          "p25": 11.802613,
-          "p75": 13.4194385,
-          "min": 10.809491,
-          "max": 14.016047,
-          "n": 10
+          "median": 8.137668,
+          "p25": 8.096867,
+          "p75": 8.216387,
+          "min": 7.319518,
+          "max": 8.767656,
+          "n": 5
         },
         "codec_ms": {
-          "median": 12.0687905,
-          "p25": 11.2377775,
-          "p75": 12.75290925,
-          "min": 10.215563,
-          "max": 13.403385,
-          "n": 10
+          "median": 7.378777,
+          "p25": 7.358857,
+          "p75": 7.791158,
+          "min": 6.404181,
+          "max": 7.897467,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 54.236
         },
-        "throughput_mp_s": 21.720817840031273
+        "throughput_mp_s": 35.52675463698117
       },
       "rust": {
         "wall_ms": {
-          "median": 20.582611,
-          "p25": 19.46824025,
-          "p75": 21.15909275,
-          "min": 18.499534,
-          "max": 22.090709,
-          "n": 10
+          "median": 15.108362,
+          "p25": 15.069634,
+          "p75": 15.15329,
+          "min": 14.891034,
+          "max": 16.158581,
+          "n": 5
         },
         "codec_ms": {
-          "median": 19.8538425,
-          "p25": 18.814615,
-          "p75": 20.51033775,
-          "min": 17.868431,
-          "max": 21.232557,
-          "n": 10
+          "median": 14.743703,
+          "p25": 14.686618,
+          "p75": 14.775351,
+          "min": 14.498304,
+          "max": 15.757158,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 786495,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 54.234
         },
-        "throughput_mp_s": 13.203690922802474
+        "throughput_mp_s": 17.780065157308172
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 5.117387,
+          "p25": 5.064366,
+          "p75": 5.14656,
+          "min": 5.025819,
+          "max": 5.157687,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 4.504785,
+          "p25": 4.461009,
+          "p75": 4.519407,
+          "min": 4.419346,
+          "max": 4.536383,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 54.236
+        },
+        "throughput_mp_s": 58.19234436271653
+      },
+      "python": {
+        "wall_ms": {
+          "median": 4.740739,
+          "p25": 4.738266,
+          "p75": 4.777585,
+          "min": 4.713398,
+          "max": 4.871326,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 3.627104,
+          "p25": 3.594807,
+          "p75": 3.6306,
+          "min": 3.593745,
+          "max": 3.65727,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 786495,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 72.27363759076111
       },
       "bytes_ratio": 1.0,
       "winner": "Go",
-      "speedup": 1.6450565199553342
+      "speedup": 1.9981228596554685
     },
     {
       "task": "Transcode PNG -> WebP",
@@ -2116,63 +3885,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 50.4899695,
-          "p25": 49.748645,
-          "p75": 51.86878025,
-          "min": 47.976275,
-          "max": 56.555384,
-          "n": 10
+          "median": 22.811606,
+          "p25": 22.661621,
+          "p75": 23.003806,
+          "min": 22.56792,
+          "max": 23.403447,
+          "n": 5
         },
         "codec_ms": {
-          "median": 49.603954,
-          "p25": 49.028411,
-          "p75": 51.15950475,
-          "min": 47.213539,
-          "max": 55.626348,
-          "n": 10
+          "median": 22.346957,
+          "p25": 22.291716,
+          "p75": 22.569313,
+          "min": 22.198966,
+          "max": 22.862363,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 11456,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 37.956
         },
-        "throughput_mp_s": 5.284740002782843
+        "throughput_mp_s": 11.73063518223085
       },
       "rust": {
         "wall_ms": {
-          "median": 21.590917,
-          "p25": 21.440456249999997,
-          "p75": 21.83206625,
-          "min": 21.347352,
-          "max": 22.611178,
-          "n": 10
+          "median": 17.565106,
+          "p25": 17.558596,
+          "p75": 17.683945,
+          "min": 17.53421,
+          "max": 17.851977,
+          "n": 5
         },
         "codec_ms": {
-          "median": 20.9886825,
-          "p25": 20.845816,
-          "p75": 21.169487,
-          "min": 20.717597,
-          "max": 22.035043,
-          "n": 10
+          "median": 17.180338,
+          "p25": 17.174709,
+          "p75": 17.289772,
+          "min": 17.154628,
+          "max": 17.44751,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 9438,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 38.893
         },
-        "throughput_mp_s": 12.489778717649381
+        "throughput_mp_s": 15.258372681608476
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 10.182394,
+          "p25": 10.174322,
+          "p75": 10.20041,
+          "min": 10.148162,
+          "max": 10.242224,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 9.604043,
+          "p25": 9.593067,
+          "p75": 9.637684,
+          "min": 9.587699,
+          "max": 9.685146,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9378,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.648
+        },
+        "throughput_mp_s": 27.29517141895345
+      },
+      "python": {
+        "wall_ms": {
+          "median": 10.258348,
+          "p25": 10.251958,
+          "p75": 10.265679,
+          "min": 10.247551,
+          "max": 10.408614,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 9.578074,
+          "p25": 9.549652,
+          "p75": 9.581128,
+          "min": 9.540168,
+          "max": 9.670735,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9378,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 38.648
+        },
+        "throughput_mp_s": 27.369176725926316
       },
       "bytes_ratio": 1.2138164865437593,
       "winner": "Rust",
-      "speedup": 2.363366733476482
+      "speedup": 1.300728600333707
     },
     {
       "task": "Transcode PNG -> AVIF",
@@ -2184,63 +4011,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 75.4444995,
-          "p25": 73.48570375,
-          "p75": 76.97114525,
-          "min": 70.999382,
-          "max": 84.213577,
-          "n": 10
+          "median": 58.968824,
+          "p25": 58.936817,
+          "p75": 59.154644,
+          "min": 58.881774,
+          "max": 59.474024,
+          "n": 5
         },
         "codec_ms": {
-          "median": 74.533222,
-          "p25": 72.7174285,
-          "p75": 76.18707275,
-          "min": 70.184907,
-          "max": 83.27557,
-          "n": 10
+          "median": 58.483334,
+          "p25": 58.397424,
+          "p75": 58.632037,
+          "min": 58.327399,
+          "max": 58.969334,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 10788,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 41.482
         },
-        "throughput_mp_s": 3.517142999667987
+        "throughput_mp_s": 4.48237099478631
       },
       "rust": {
         "wall_ms": {
-          "median": 240.1485515,
-          "p25": 234.5688975,
-          "p75": 247.24778375,
-          "min": 227.400222,
-          "max": 263.17631,
-          "n": 10
+          "median": 269.921921,
+          "p25": 269.076399,
+          "p75": 270.672911,
+          "min": 267.310644,
+          "max": 271.538413,
+          "n": 5
         },
         "codec_ms": {
-          "median": 239.421496,
-          "p25": 233.81721775,
-          "p75": 246.462201,
-          "min": 226.625335,
-          "max": 262.371346,
-          "n": 10
+          "median": 269.35606,
+          "p25": 268.49848,
+          "p75": 270.072287,
+          "min": 266.762079,
+          "max": 270.987935,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 14379,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 46.732
         },
-        "throughput_mp_s": 1.0949058642587381
+        "throughput_mp_s": 0.9732248088273937
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 34.608348,
+          "p25": 34.483621,
+          "p75": 34.648198,
+          "min": 34.482038,
+          "max": 34.650341,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 33.910459,
+          "p25": 33.806222,
+          "p75": 33.927284,
+          "min": 33.763177,
+          "max": 33.938841,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9265,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 41.424
+        },
+        "throughput_mp_s": 7.730476311158158
+      },
+      "python": {
+        "wall_ms": {
+          "median": 39.043629,
+          "p25": 38.996979,
+          "p75": 39.066753,
+          "min": 38.967914,
+          "max": 39.072602,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 38.127981,
+          "p25": 38.079208,
+          "p75": 38.165738,
+          "min": 38.059228,
+          "max": 38.167961,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 12673,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 41.934
+        },
+        "throughput_mp_s": 6.875370610366177
       },
       "bytes_ratio": 0.7502607969956187,
       "winner": "Go",
-      "speedup": 3.212278894906757
+      "speedup": 4.605689203696903
     },
     {
       "task": "Transcode JPEG -> WebP",
@@ -2252,63 +4137,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 53.3705115,
-          "p25": 52.12698675000001,
-          "p75": 53.8325905,
-          "min": 50.14396,
-          "max": 55.466763,
-          "n": 10
+          "median": 21.771493,
+          "p25": 21.479754,
+          "p75": 21.782459,
+          "min": 21.237299,
+          "max": 22.060858,
+          "n": 5
         },
         "codec_ms": {
-          "median": 52.731809,
-          "p25": 51.42141125,
-          "p75": 53.180719999999994,
-          "min": 49.610922,
-          "max": 54.733169,
-          "n": 10
+          "median": 21.420035,
+          "p25": 21.134705,
+          "p75": 21.457842,
+          "min": 20.926001,
+          "max": 21.735838,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 12624,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 38.963
         },
-        "throughput_mp_s": 4.971268859750288
+        "throughput_mp_s": 12.238261982298349
       },
       "rust": {
         "wall_ms": {
-          "median": 22.196849,
-          "p25": 21.190911749999998,
-          "p75": 23.034474250000002,
-          "min": 20.546374,
-          "max": 26.43896,
-          "n": 10
+          "median": 16.777472,
+          "p25": 16.753716,
+          "p75": 16.778944,
+          "min": 16.747457,
+          "max": 16.792445,
+          "n": 5
         },
         "codec_ms": {
-          "median": 21.7145705,
-          "p25": 20.75044825,
-          "p75": 22.4955755,
-          "min": 20.001261,
-          "max": 25.768377,
-          "n": 10
+          "median": 16.449138,
+          "p25": 16.442398,
+          "p75": 16.4503,
+          "min": 16.437561,
+          "max": 16.470229,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 9842,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 39.695
         },
-        "throughput_mp_s": 12.072262723317506
+        "throughput_mp_s": 15.936640570466365
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 7.546149,
+          "p25": 7.541652,
+          "p75": 7.576214,
+          "min": 7.518157,
+          "max": 7.634252,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 7.178356,
+          "p25": 7.169693,
+          "p75": 7.184705,
+          "min": 7.139348,
+          "max": 7.222722,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9798,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 39.44
+        },
+        "throughput_mp_s": 36.51866806271519
+      },
+      "python": {
+        "wall_ms": {
+          "median": 7.718307,
+          "p25": 7.714082,
+          "p75": 7.756455,
+          "min": 7.666199,
+          "max": 7.835433,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 7.069563,
+          "p25": 7.057585,
+          "p75": 7.087349,
+          "min": 7.012397,
+          "max": 7.176883,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 9798,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 39.44
+        },
+        "throughput_mp_s": 37.08065123685863
       },
       "bytes_ratio": 1.282666124771388,
       "winner": "Rust",
-      "speedup": 2.428406723494715
+      "speedup": 1.3021980239937192
     },
     {
       "task": "Transcode JXL -> PNG",
@@ -2320,63 +4263,121 @@
       "metric": "codec_ms",
       "q": {
         "go": 75,
-        "rust": 75
+        "rust": 75,
+        "cpp": 75,
+        "python": 75
       },
       "go": {
         "wall_ms": {
-          "median": 38.8691915,
-          "p25": 37.3020805,
-          "p75": 40.01609975,
-          "min": 34.289737,
-          "max": 44.207234,
-          "n": 10
+          "median": 20.025697,
+          "p25": 19.872446,
+          "p75": 21.05197,
+          "min": 19.808731,
+          "max": 23.623538,
+          "n": 5
         },
         "codec_ms": {
-          "median": 38.213259,
-          "p25": 36.64699675,
-          "p75": 39.375989000000004,
-          "min": 33.501988,
-          "max": 43.530357,
-          "n": 10
+          "median": 19.657704,
+          "p25": 19.509741,
+          "p75": 20.688914,
+          "min": 19.474717,
+          "max": 23.293431,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 178784,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 54.236
         },
-        "throughput_mp_s": 6.860027300995186
+        "throughput_mp_s": 13.335433273387372
       },
       "rust": {
         "wall_ms": {
-          "median": 100.758891,
-          "p25": 96.94900050000001,
-          "p75": 104.019009,
-          "min": 91.815844,
-          "max": 127.310068,
-          "n": 10
+          "median": 76.013209,
+          "p25": 75.796323,
+          "p75": 76.150696,
+          "min": 75.783463,
+          "max": 76.320331,
+          "n": 5
         },
         "codec_ms": {
-          "median": 100.0180565,
-          "p25": 96.04757125,
-          "p75": 103.115467,
-          "min": 91.059618,
-          "max": 126.481804,
-          "n": 10
+          "median": 75.484784,
+          "p25": 75.256621,
+          "p75": 75.639277,
+          "min": 75.227837,
+          "max": 75.793458,
+          "n": 5
         },
         "net_of_startup_ms": null,
         "out_bytes": 175387,
+        "supported": true,
         "quality": {
           "validated": true,
           "exact": false,
           "psnr_db": 54.234
         },
-        "throughput_mp_s": 2.620966745139664
+        "throughput_mp_s": 3.4728058571380425
+      },
+      "cpp": {
+        "wall_ms": {
+          "median": 64.32524,
+          "p25": 64.242495,
+          "p75": 64.456647,
+          "min": 63.161459,
+          "max": 65.443892,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 63.63434,
+          "p25": 63.538085,
+          "p75": 63.728752,
+          "min": 62.45068,
+          "max": 64.655426,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 173244,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": false,
+          "psnr_db": 54.236
+        },
+        "throughput_mp_s": 4.119536715553269
+      },
+      "python": {
+        "wall_ms": {
+          "median": 88.279739,
+          "p25": 88.206939,
+          "p75": 89.084539,
+          "min": 87.896582,
+          "max": 89.170779,
+          "n": 5
+        },
+        "codec_ms": {
+          "median": 87.024331,
+          "p25": 86.959102,
+          "p75": 87.776521,
+          "min": 86.595755,
+          "max": 87.879326,
+          "n": 5
+        },
+        "net_of_startup_ms": null,
+        "out_bytes": 227136,
+        "supported": true,
+        "quality": {
+          "validated": true,
+          "exact": true,
+          "psnr_db": null
+        },
+        "throughput_mp_s": 3.012306983434322
       },
       "bytes_ratio": 1.019368596304173,
       "winner": "Go",
-      "speedup": 2.617365257959286
+      "speedup": 3.8399593360445357
     }
   ],
   "equal_quality": [
@@ -2394,23 +4395,23 @@
       "bytes_ratio": 1.4635734635734636,
       "metric": "codec_ms",
       "go_time_ms": {
-        "median": 66.79371549999999,
-        "p25": 65.23391,
-        "p75": 68.5490925,
-        "min": 64.348947,
-        "max": 69.663766,
-        "n": 10
+        "median": 53.092765,
+        "p25": 53.058523,
+        "p75": 53.098303,
+        "min": 53.042879,
+        "max": 53.197622,
+        "n": 5
       },
       "rust_time_ms": {
-        "median": 242.29499650000002,
-        "p25": 226.96205824999998,
-        "p75": 261.94408050000004,
-        "min": 216.979885,
-        "max": 275.286421,
-        "n": 10
+        "median": 247.8016,
+        "p25": 247.684344,
+        "p75": 250.216632,
+        "min": 245.868824,
+        "max": 252.776974,
+        "n": 5
       },
       "winner": "Go",
-      "speedup": 3.627511880215738
+      "speedup": 4.667332733565487
     },
     {
       "task": "Encode AVIF Lossy [screenshot.pam]",
@@ -2426,23 +4427,23 @@
       "bytes_ratio": 3.17402489626556,
       "metric": "codec_ms",
       "go_time_ms": {
-        "median": 110.649244,
-        "p25": 106.39081675,
-        "p75": 115.01349775,
-        "min": 103.968014,
-        "max": 125.84498,
-        "n": 10
+        "median": 75.643372,
+        "p25": 75.531574,
+        "p75": 75.848431,
+        "min": 75.410824,
+        "max": 76.175883,
+        "n": 5
       },
       "rust_time_ms": {
-        "median": 118.81391550000001,
-        "p25": 113.20679200000001,
-        "p75": 126.2142495,
-        "min": 110.401475,
-        "max": 149.889372,
-        "n": 10
+        "median": 138.989089,
+        "p25": 138.89678,
+        "p75": 139.010198,
+        "min": 138.828398,
+        "max": 139.090061,
+        "n": 5
       },
-      "winner": "Empate",
-      "speedup": 1.0737887689499261
+      "winner": "Go",
+      "speedup": 1.8374258751976313
     },
     {
       "task": "Encode JXL Lossy [photo.pam]",
@@ -2458,23 +4459,23 @@
       "bytes_ratio": 1.2822684391080617,
       "metric": "codec_ms",
       "go_time_ms": {
-        "median": 50.636644000000004,
-        "p25": 48.35607975,
-        "p75": 51.967755,
-        "min": 47.195202,
-        "max": 61.607529,
-        "n": 10
+        "median": 47.750342,
+        "p25": 46.649656,
+        "p75": 47.777553,
+        "min": 46.209364,
+        "max": 48.196864,
+        "n": 5
       },
       "rust_time_ms": {
-        "median": 11.710339,
-        "p25": 11.65002375,
-        "p75": 11.9140985,
-        "min": 11.322028,
-        "max": 12.200319,
-        "n": 10
+        "median": 9.860499,
+        "p25": 9.830273,
+        "p75": 9.873639,
+        "min": 9.783343,
+        "max": 9.926108,
+        "n": 5
       },
       "winner": "Rust",
-      "speedup": 4.324097193087238
+      "speedup": 4.842588797990852
     },
     {
       "task": "Encode JXL Lossy [screenshot.pam]",
@@ -2490,24 +4491,55 @@
       "bytes_ratio": 0.948849104859335,
       "metric": "codec_ms",
       "go_time_ms": {
-        "median": 82.8855345,
-        "p25": 81.3166335,
-        "p75": 87.73454075,
-        "min": 78.622958,
-        "max": 112.31485,
-        "n": 10
+        "median": 73.86742,
+        "p25": 72.639894,
+        "p75": 74.47891,
+        "min": 72.143737,
+        "max": 74.595705,
+        "n": 5
       },
       "rust_time_ms": {
-        "median": 21.110789,
-        "p25": 20.349916999999998,
-        "p75": 21.672879249999998,
-        "min": 19.280015,
-        "max": 22.484064,
-        "n": 10
+        "median": 16.55661,
+        "p25": 16.54344,
+        "p75": 16.608187,
+        "min": 16.486505,
+        "max": 17.423844,
+        "n": 5
       },
       "winner": "Rust",
-      "speedup": 3.926216803171118
+      "speedup": 4.461506310772555
     }
   ],
-  "failures": []
+  "failures": [],
+  "scorecard": {
+    "analyze": {
+      "go": "supported",
+      "rust": "supported"
+    },
+    "encode": {
+      "go": "supported",
+      "rust": "supported"
+    },
+    "decode": {
+      "go": "supported",
+      "rust": "supported"
+    },
+    "transcode": {
+      "go": "supported",
+      "rust": "supported"
+    },
+    "resize": {
+      "go": "supported",
+      "rust": "supported"
+    },
+    "filter": {
+      "go": "supported",
+      "rust": "supported"
+    },
+    "seam_carving": {
+      "go": "supported",
+      "rust": "unsupported"
+    }
+  },
+  "intra_language_comparisons": []
 }
