@@ -24,13 +24,19 @@ jq -r --argjson files "${files_json}" --arg force "${FORCE_ALL}" '
   | [$r.variants[]
       | select(
           ([.id] | inside($picked | map(.id)))
-          or ($engines and (.id == $r.arena.go or .id == $r.arena.rust)))] as $built
+          or ($engines and (.id as $id | any($r.arena[]; . == $id))))] as $built
   | [$built[] | select(.lang == "go")] as $go
   | [$built[] | select(.lang == "rust")] as $rust
+  | [$built[] | select(.lang == "cpp")] as $cpp
+  | [$built[] | select(.lang == "python")] as $python
   | "go=" + ({include: $go} | tojson),
     "has_go=" + ($go | length > 0 | tostring),
     "rust=" + ({include: $rust} | tojson),
     "has_rust=" + ($rust | length > 0 | tostring),
+    "cpp=" + ({include: $cpp} | tojson),
+    "has_cpp=" + ($cpp | length > 0 | tostring),
+    "python=" + ({include: $python} | tojson),
+    "has_python=" + ($python | length > 0 | tostring),
     "arena=" + ($engines | tostring),
     "docker=" + ($engines or hit($r.docker) | tostring),
     "purity=" + ($engines or hit($r.docker) | tostring),

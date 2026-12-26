@@ -26,6 +26,12 @@ jobs:
           - name: "go test stage"
             dockerfile: docker/go.Dockerfile
             scope: go-test
+          - name: "cpp test stage"
+            dockerfile: docker/cpp.Dockerfile
+            scope: cpp-test
+          - name: "python test stage"
+            dockerfile: docker/python.Dockerfile
+            scope: python-test
     steps:
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
