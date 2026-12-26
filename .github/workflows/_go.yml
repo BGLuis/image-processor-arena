@@ -41,6 +41,7 @@ jobs:
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
           go-version-file: ${{ inputs.path }}/go.mod
+          check-latest: true  # o Go em cache no runner pode estar sem correções da biblioteca padrão
           cache-dependency-path: ${{ inputs.path }}/go.sum
 
       - name: Verify gofmt formatting
