@@ -20,6 +20,9 @@ REFERÊNCIA (Pillow, ver harness/requirements.txt) e comparado ao original (loss
 lossy: PSNR mínimo). Uma tarefa que falha não some do placar: ela aparece na seção "Falhas" dos
 relatórios e o script termina com código 1.
 
+O pódio é o duelo Go × Rust. `--extra-engines cpp python` mede também C++ e Python nas mesmas tarefas e com
+a mesma validação; eles usam bibliotecas nativas, então saem numa classificação à parte, sem mudar o duelo.
+
 Gera o relatório do PÓDIO em console, Markdown (results/PODIUM.md) e JSON (results/benchmark_results.json);
 o modo load gera results/LOAD.md e results/benchmark_load.json.
 """
@@ -39,7 +42,7 @@ import time
 import tomllib
 import urllib.parse
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import arena_load as load
 import arena_quality as quality
@@ -60,6 +63,8 @@ CODEC_TIME_HEADERS = {
 # 5% uma da outra contam como empate.
 LOAD_TIE_TOLERANCE = 0.05
 EQUAL_QUALITY_FORMATS = ("avif", "jxl")
+ENGINE_LABELS = {"go": "Go", "rust": "Rust", "cpp": "C++", "python": "Python"}
+EXTRA_ENGINES = ("cpp", "python")
 
 ARENA_TOML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "arena.toml")
 
@@ -111,10 +116,14 @@ def format_stats(stats: Dict[str, float]) -> str:
     return f"{stats['median']:.2f} [{stats['p25']:.2f}-{stats['p75']:.2f}]"
 
 
+def quartiles_overlap(a: Dict[str, float], b: Dict[str, float]) -> bool:
+    return a["p25"] <= b["p75"] and b["p25"] <= a["p75"]
+
+
 def decide_winner(go: Dict[str, float], rust: Dict[str, float]) -> Tuple[str, float]:
     fastest = min(go["median"], rust["median"])
     speedup = max(go["median"], rust["median"]) / fastest if fastest > 0 else 0.0
-    if go["p25"] <= rust["p75"] and rust["p25"] <= go["p75"]:
+    if quartiles_overlap(go, rust):
         return "Empate", speedup
     return ("Go" if go["median"] < rust["median"] else "Rust"), speedup
 
@@ -168,6 +177,46 @@ def per_operation(results: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             }
         )
     return rows
+
+
+def was_measured(engine_result: Dict[str, Any]) -> bool:
+    return engine_result.get("supported", True) and not engine_result.get("failed", False)
+
+
+def fastest_engine(result: Dict[str, Any], keys: List[str]) -> Optional[str]:
+    """Chave do engine mais rápido na tarefa, ou None se outro empata com ele (mesma regra do duelo)."""
+    times = {k: result[k][result["metric"]] for k in keys if was_measured(result[k])}
+    if not times:
+        return None
+    best = min(times, key=lambda k: times[k]["median"])
+    tied = any(k != best and quartiles_overlap(times[best], t) for k, t in times.items())
+    return None if tied else best
+
+
+def rank_engines(results: List[Dict[str, Any]], keys: List[str]) -> List[Dict[str, Any]]:
+    """Classifica os engines pela média geométrica de (tempo do engine ÷ tempo do mais rápido na tarefa).
+    Só entram as tarefas que todos completaram: médias sobre tarefas diferentes não são comparáveis."""
+    common = [r for r in results if all(was_measured(r[k]) for k in keys)]
+    if not common:
+        return []
+    fastest = [fastest_engine(r, keys) for r in common]
+    rows = []
+    for key in keys:
+        slowdowns = []
+        for r in common:
+            medians = {k: r[k][r["metric"]]["median"] for k in keys}
+            best = min(medians.values())
+            if best > 0:
+                slowdowns.append(medians[key] / best)
+        rows.append(
+            {
+                "engine": key,
+                "tasks": len(common),
+                "wins": fastest.count(key),
+                "geomean_slowdown": geometric_mean(slowdowns),
+            }
+        )
+    return sorted(rows, key=lambda row: row["geomean_slowdown"] or math.inf)
 
 
 def read_pam_dims(filepath: str) -> Tuple[int, int, int]:
@@ -302,12 +351,20 @@ class ArenaBenchmark:
         tmp_dir: Optional[str] = None,
         tier: str = "accelerated",
         all_impls: bool = False,
+        cpp_bin: str = "./cpp/bin/arena-batch",
+        python_bin: str = "./python/bin/arena-batch",
+        cpp_url: str = "http://localhost:8082/run",
+        python_url: str = "http://localhost:8083/run",
+        extra_engines: Sequence[str] = (),
     ):
         if iterations < MIN_ITERATIONS:
             raise ValueError(f"iterations deve ser >= {MIN_ITERATIONS} (recebido: {iterations})")
         self.params = params or load_param_contract()
         self.mode = mode
-        self.engines = [Engine("go", go_bin, go_url), Engine("rust", rust_bin, rust_url)]
+        self.duel = [Engine("go", go_bin, go_url), Engine("rust", rust_bin, rust_url)]
+        available = {"cpp": Engine("cpp", cpp_bin, cpp_url), "python": Engine("python", python_bin, python_url)}
+        self.extras = [available[key] for key in EXTRA_ENGINES if key in extra_engines]
+        self.engines = self.duel + self.extras
         self.clients = {e.key: HttpClient(e.url) for e in self.engines}
         self.corpus_dir = corpus_dir
         self.iterations = iterations
@@ -338,6 +395,11 @@ class ArenaBenchmark:
         return False
 
     def engine_supports_impl(self, engine_key: str, task: Task) -> bool:
+        if engine_key in EXTRA_ENGINES:
+            # As variantes portáveis de C++ e Python só têm PNG, e nenhum dos dois conhece os `impl` de Go e Rust.
+            if self.tier == "portable" and not {task.fmt, task.target_format} <= {"pam", "png"}:
+                return False
+            return not task.impl
         if not task.impl:
             return True
         imp = task.impl.lower().strip()
@@ -450,6 +512,16 @@ class ArenaBenchmark:
             query["impl"] = task.impl
         return batch_args, query
 
+    def engine_request_args(self, engine: Engine, task: Task, q: int, effort: int) -> Tuple[List[str], Dict[str, str]]:
+        batch_args, query = self.request_args(task, q, effort)
+        if engine.key == "python":
+            # O default do engine Python é `pure` no analyze e Pillow nos codecs, qualquer que seja o tier.
+            impl = "pure" if self.tier == "portable" else "numpy" if task.op == "analyze" else None
+            if impl:
+                batch_args.extend(["--impl", impl])
+                query["impl"] = impl
+        return batch_args, query
+
     def run_http_req(self, engine: Engine, op: str, query: Dict[str, str], body: bytes) -> Tuple[float, float, bytes]:
         wall_ms, headers, data = self.clients[engine.key].post(query, body)
         codec_ns = 0
@@ -462,7 +534,7 @@ class ArenaBenchmark:
 
     def encode_once(self, engine: Engine, task: Task, q: int, effort: int) -> bytes:
         """Uma execução sem cronometragem, para a busca do q equivalente."""
-        batch_args, query = self.request_args(task, q, effort)
+        batch_args, query = self.engine_request_args(engine, task, q, effort)
         if self.mode == "http":
             with open(task.input_file, "rb") as f:
                 return self.clients[engine.key].post(query, f.read())[2]
@@ -478,7 +550,7 @@ class ArenaBenchmark:
         wall_samples: List[float] = []
         codec_samples: List[float] = []
         output = b""
-        batch_args, query = self.request_args(task, q, effort)
+        batch_args, query = self.engine_request_args(engine, task, q, effort)
         cli_args = list(batch_args)
         if task.op != "analyze":
             cli_args.extend(["--output", output_path])
@@ -614,11 +686,16 @@ class ArenaBenchmark:
 
     # ------------------------------------------------------------------ tarefas
 
-    def benchmark_task(self, task: Task, q_by_engine: Optional[Dict[str, int]] = None) -> Dict[str, Any]:
+    def benchmark_task(
+        self, task: Task, q_by_engine: Optional[Dict[str, int]] = None, engines: Optional[List[Engine]] = None
+    ) -> Dict[str, Any]:
+        """Mede a tarefa em `engines` (padrão: todos). Falha de Go ou Rust derruba a tarefa; a de um engine extra
+        é registrada e o duelo segue."""
+        engines = engines or self.engines
         width, height = self.task_dims(task)
         mp = (width * height) / 1e6
         effort = self.params["effort_default"]
-        qs = {e.key: (q_by_engine or {}).get(e.key, self.params["q_default"]) for e in self.engines}
+        qs = {e.key: (q_by_engine or {}).get(e.key, self.params["q_default"]) for e in engines}
         for q in qs.values():
             if not self.params["q_min"] <= q <= self.params["q_max"]:
                 raise ValueError(f"q={q} fora do contrato [{self.params['q_min']}, {self.params['q_max']}]")
@@ -636,7 +713,7 @@ class ArenaBenchmark:
 
         measured: Dict[str, Dict[str, Any]] = {}
         with self.workdir() as workdir:
-            for engine in self.engines:
+            for engine in engines:
                 if not self.engine_supports_op(engine.key, task.op) or not self.engine_supports_impl(engine.key, task):
                     measured[engine.key] = {
                         "supported": False,
@@ -653,14 +730,18 @@ class ArenaBenchmark:
                     stats, output = self.measure_engine(engine, task, qs[engine.key], effort, body, output_path)
                     stats["supported"] = True
                     stats["quality"] = self.validate_output(task, output)
-                except quality.ValidationError as exc:
-                    raise TaskFailure(engine.key, f"saída recusada: {exc}") from exc
                 except Exception as exc:
-                    raise TaskFailure(engine.key, str(exc)) from exc
+                    refused = isinstance(exc, quality.ValidationError)
+                    failure = TaskFailure(engine.key, f"saída recusada: {exc}" if refused else str(exc))
+                    if engine in self.duel:
+                        raise failure from exc
+                    self.record_failure(task.name, failure)
+                    stats = {"failed": True, "out_bytes": 0}
                 measured[engine.key] = stats
 
         if task.op == "analyze":
-            measured["go"]["out_bytes"] = measured["rust"]["out_bytes"] = 0
+            for engine_result in measured.values():
+                engine_result["out_bytes"] = 0
 
         go_supported = measured["go"].get("supported", True)
         rust_supported = measured["rust"].get("supported", True)
@@ -675,8 +756,8 @@ class ArenaBenchmark:
             rust_primary = measured["rust"][self.metric]
             winner, speedup = decide_winner(go_primary, rust_primary)
 
-        for engine_result in (measured["go"], measured["rust"]):
-            if engine_result.get("supported", True):
+        for engine_result in measured.values():
+            if was_measured(engine_result):
                 primary = engine_result[self.metric]
                 engine_result["throughput_mp_s"] = (
                     mp / (primary["median"] / 1000.0) if self.mode == "http" and primary["median"] > 0 else None
@@ -693,8 +774,7 @@ class ArenaBenchmark:
             "mp": mp,
             "metric": self.metric,
             "q": qs,
-            "go": measured["go"],
-            "rust": measured["rust"],
+            **measured,
             "bytes_ratio": bytes_ratio(measured["go"]["out_bytes"], measured["rust"]["out_bytes"]),
             "winner": winner,
             "speedup": speedup,
@@ -813,7 +893,7 @@ class ArenaBenchmark:
         if self.mode == "batch":
             self.measure_startup()
             for engine in self.engines:
-                print(f"Startup {engine.key:5s}: {format_stats(self.startup_ms[engine.key])} ms")
+                print(f"Startup {engine.key:6s}: {format_stats(self.startup_ms[engine.key])} ms")
 
         results = []
         for i, task in enumerate(tasks, start=1):
@@ -843,7 +923,7 @@ class ArenaBenchmark:
         candidates = [t for t in tasks if t.op == "encode" and t.fmt in EQUAL_QUALITY_FORMATS and t.mode == "lossy"]
         print("\n" + "-" * 80)
         print("Comparação a qualidade equivalente (alvo: PSNR do Go no q padrão)")
-        go, rust = self.engines
+        go, rust = self.duel
         effort = self.params["effort_default"]
         q_default = self.params["q_default"]
 
@@ -860,7 +940,7 @@ class ArenaBenchmark:
                 rust_q = quality.find_matching_q(
                     lambda q: psnr_of(rust, q), target, self.params["q_min"], self.params["q_max"]
                 )
-                res = self.benchmark_task(task, {"go": q_default, "rust": rust_q})
+                res = self.benchmark_task(task, {"go": q_default, "rust": rust_q}, self.duel)
             except (TaskFailure, quality.ValidationError) as failure:
                 message = failure.message if isinstance(failure, TaskFailure) else str(failure)
                 self.failures.append({"task": f"{task.name} (qualidade equivalente)", "engine": None, "error": message})
@@ -903,8 +983,8 @@ class ArenaBenchmark:
             try:
                 t_deep = Task("WebP Encode (deepteams)", "encode", "webp", "lossy", photo_pam, impl="deepteams")
                 t_gow = Task("WebP Encode (gowebp)", "encode", "webp", "lossy", photo_pam, impl="gowebp")
-                res_deep = self.benchmark_task(t_deep)
-                res_gow = self.benchmark_task(t_gow)
+                res_deep = self.benchmark_task(t_deep, engines=self.duel)
+                res_gow = self.benchmark_task(t_gow, engines=self.duel)
                 time_deep = res_deep["go"][self.metric]["median"]
                 time_gow = res_gow["go"][self.metric]["median"]
                 winner = "deepteams" if time_deep < time_gow else "gowebp"
@@ -929,8 +1009,8 @@ class ArenaBenchmark:
             try:
                 t_xim = Task("WebP Decode (ximage)", "decode", "webp", "lossy", photo_webp, impl="ximage")
                 t_gow = Task("WebP Decode (gowebp)", "decode", "webp", "lossy", photo_webp, impl="gowebp")
-                res_xim = self.benchmark_task(t_xim)
-                res_gow = self.benchmark_task(t_gow)
+                res_xim = self.benchmark_task(t_xim, engines=self.duel)
+                res_gow = self.benchmark_task(t_gow, engines=self.duel)
                 time_xim = res_xim["go"][self.metric]["median"]
                 time_gow = res_gow["go"][self.metric]["median"]
                 winner = "ximage" if time_xim < time_gow else "gowebp"
@@ -955,8 +1035,8 @@ class ArenaBenchmark:
             try:
                 t_xdr = Task("Resize Lanczos3 (xdraw)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="xdraw")
                 t_img = Task("Resize Lanczos3 (imaging)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="imaging")
-                res_xdr = self.benchmark_task(t_xdr)
-                res_img = self.benchmark_task(t_img)
+                res_xdr = self.benchmark_task(t_xdr, engines=self.duel)
+                res_img = self.benchmark_task(t_img, engines=self.duel)
                 time_xdr = res_xdr["go"][self.metric]["median"]
                 time_img = res_img["go"][self.metric]["median"]
                 winner = "xdraw" if time_xdr < time_img else "imaging"
@@ -981,8 +1061,8 @@ class ArenaBenchmark:
             try:
                 t_fir = Task("Resize Lanczos3 (fast_image_resize)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="fast_image_resize")
                 t_imr = Task("Resize Lanczos3 (image)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="image")
-                res_fir = self.benchmark_task(t_fir)
-                res_imr = self.benchmark_task(t_imr)
+                res_fir = self.benchmark_task(t_fir, engines=self.duel)
+                res_imr = self.benchmark_task(t_imr, engines=self.duel)
                 time_fir = res_fir["rust"][self.metric]["median"]
                 time_imr = res_imr["rust"][self.metric]["median"]
                 winner = "fast_image_resize" if time_fir < time_imr else "image"
@@ -1030,6 +1110,13 @@ class ArenaBenchmark:
             if self.validate
             else "ATENÇÃO: a validação das saídas foi desligada (--no-validate); os tempos não foram conferidos.",
         ]
+        if self.extras:
+            names = " e ".join(ENGINE_LABELS[e.key] for e in self.extras)
+            common.append(
+                f"{names}: fora do duelo Go × Rust. Os codecs são bibliotecas nativas em C/C++ (só PNG, sem elas, no "
+                "tier portable), e a política de pureza da arena vale só para Go e Rust. "
+                "Os servidores desses engines fecham a conexão a cada resposta, o que só afeta o tempo de parede."
+            )
         if self.mode == "http":
             return [
                 "Métrica primária: tempo de codec reportado pelo servidor nos headers X-Arena-*-Ns "
@@ -1049,12 +1136,43 @@ class ArenaBenchmark:
     def quality_cell(self, engine_result: Dict[str, Any]) -> str:
         if not engine_result.get("supported", True):
             return "não suportado"
+        if engine_result.get("failed"):
+            return "falhou"
         q = engine_result["quality"]
         if not q.get("validated", False):
             return "n/v"
         if q.get("exact"):
             return "exato"
         return "-" if q.get("psnr_db") is None else f"{q['psnr_db']:.2f} dB"
+
+    def time_cell(self, result: Dict[str, Any], key: str) -> str:
+        if not was_measured(result[key]):
+            return self.quality_cell(result[key])
+        return format_stats(result[key][result["metric"]])
+
+    def all_engines_markdown(self) -> List[str]:
+        keys = [e.key for e in self.engines]
+        labels = [ENGINE_LABELS[k] for k in keys]
+        md = [f"\n## 🌐 Todos os Engines ({', '.join(labels)})\n"]
+        ranking = rank_engines(self.results, keys)
+        if ranking:
+            md.append(f"Classificação sobre as {ranking[0]['tasks']} tarefas que todos completaram. Distância = média "
+                      "geométrica de (tempo do engine ÷ tempo do mais rápido na tarefa); 1.00x seria o mais rápido em todas.\n")
+            md.append("| # | Engine | Distância ao mais rápido | Tarefas vencidas (sem empate) |")
+            md.append("|---|---|---|---|")
+            for position, row in enumerate(ranking, start=1):
+                md.append(f"| {position} | {ENGINE_LABELS[row['engine']]} | {format_ratio(row['geomean_slowdown'])} "
+                          f"| {row['wins']}/{row['tasks']} |")
+            md.append("")
+        md.append("| Tarefa / Operação | " + " | ".join(f"{name} (ms)" for name in labels) + " | "
+                  + " | ".join(f"{name} (bytes) | PSNR {name}" for name in labels) + " | 🥇 Mais rápido |")
+        md.append("|---" * (2 + 3 * len(keys)) + "|")
+        for r in self.results:
+            best = fastest_engine(r, keys)
+            times = " | ".join(self.time_cell(r, k) for k in keys)
+            outputs = " | ".join(f"{r[k]['out_bytes']} | {self.quality_cell(r[k])}" for k in keys)
+            md.append(f"| {r['task']} | {times} | {outputs} | {ENGINE_LABELS[best] if best else 'Empate'} |")
+        return md
 
     def print_podium(self) -> None:
         if not self.results and not self.failures:
@@ -1079,7 +1197,7 @@ class ArenaBenchmark:
             print("\nCusto de startup do binário (processo com entrada inválida, ms):")
             for engine in self.engines:
                 s = self.startup_ms[engine.key]
-                print(f"  {engine.key:5s} {format_stats(s)}  (min {s['min']:.2f} / max {s['max']:.2f})")
+                print(f"  {engine.key:6s} {format_stats(s)}  (min {s['min']:.2f} / max {s['max']:.2f})")
 
         if self.results:
             print("\nPor operação:")
@@ -1100,6 +1218,12 @@ class ArenaBenchmark:
                       f"{r['go']['out_bytes']:9d} | {r['rust']['out_bytes']:9d} | {format_ratio(r['bytes_ratio']):7s} | "
                       f"{self.quality_cell(r['go']):9s} | {self.quality_cell(r['rust']):9s} | {r['winner']:8s} | {r['speedup']:.2f}x")
             print("=" * 140)
+
+        if self.extras and self.results:
+            print("\nTodos os engines (distância geométrica ao mais rápido, tarefas que todos completaram):")
+            for position, row in enumerate(rank_engines(self.results, [e.key for e in self.engines]), start=1):
+                print(f"  {position}. {ENGINE_LABELS[row['engine']]:6s} {format_ratio(row['geomean_slowdown'])}  "
+                      f"(vence {row['wins']}/{row['tasks']})")
 
         if self.equal_quality:
             print("\nQualidade equivalente (alvo = PSNR do Go no q padrão; Rust busca o menor q que o alcança):")
@@ -1155,6 +1279,7 @@ class ArenaBenchmark:
                 {
                     "metadata": metadata,
                     "per_operation": operations,
+                    "engine_ranking": rank_engines(self.results, [e.key for e in self.engines]) if self.extras else [],
                     "results": self.results,
                     "equal_quality": self.equal_quality,
                     "failures": self.failures,
@@ -1208,7 +1333,7 @@ class ArenaBenchmark:
             md.append("|---|---|---|---|")
             for engine in self.engines:
                 s = self.startup_ms[engine.key]
-                md.append(f"| {engine.key.capitalize()} | {format_stats(s)} ms | {s['min']:.2f} ms | {s['max']:.2f} ms |")
+                md.append(f"| {ENGINE_LABELS[engine.key]} | {format_stats(s)} ms | {s['min']:.2f} ms | {s['max']:.2f} ms |")
             md.append("")
 
         if overall:
@@ -1266,6 +1391,9 @@ class ArenaBenchmark:
                     f"| {r['winner']} | **{r['speedup']:.2f}x** |"
                 )
 
+        if self.extras and self.results:
+            md.extend(self.all_engines_markdown())
+
         if self.equal_quality:
             md.append("\n## ⚖️ Comparação a Qualidade Equivalente (AVIF e JXL lossy)\n")
             md.append("O mesmo `q` não dá a mesma qualidade nos dois engines (o gav1d grava AVIF 4:2:0 e o ravif 4:4:4; "
@@ -1319,6 +1447,33 @@ class ArenaBenchmark:
             Task("Transcode JXL -> PNG", "transcode", "jxl", "lossless", self.corpus("photo.jxl"), "png"),
         ]
 
+    def load_engine(
+        self, engine: Engine, task: Task, q: int, effort: int, duration_s: float, concurrency: int, oha_bin: str
+    ) -> Dict[str, Any]:
+        _, query = self.engine_request_args(engine, task, q, effort)
+        with open(task.input_file, "rb") as f:
+            body = f.read()
+        try:
+            output = self.clients[engine.key].post(query, body)[2]
+            self.validate_output(task, output)
+        except quality.ValidationError as exc:
+            raise TaskFailure(engine.key, f"saída recusada: {exc}") from exc
+        except Exception as exc:
+            raise TaskFailure(engine.key, str(exc)) from exc
+
+        url = f"{engine.url}?{urllib.parse.urlencode(query)}"
+        try:
+            stats = load.run_oha(url, task.input_file, duration_s, concurrency, oha_bin=oha_bin)
+        except load.LoadError as exc:
+            raise TaskFailure(engine.key, str(exc)) from exc
+        if stats.success_rate < 1.0:
+            raise TaskFailure(
+                engine.key,
+                f"{stats.requests - stats.ok_requests} de {stats.requests} requisições sem 2xx "
+                f"(status {stats.status_codes}, erros {stats.errors})",
+            )
+        return stats.to_dict()
+
     def run_load_suite(self, duration_s: float, concurrency: int, oha_bin: str) -> List[Dict[str, Any]]:
         """Carga concorrente (oha) contra os dois servidores, um de cada vez. Antes de cada carga uma
         requisição isolada é validada contra a referência: medir vazão de uma resposta errada não vale."""
@@ -1334,32 +1489,10 @@ class ArenaBenchmark:
         results = []
         for i, task in enumerate(tasks, start=1):
             print(f"[{i:02d}/{len(tasks):02d}] {task.name:35s} ... ", end="", flush=True)
-            _, query = self.request_args(task, q, effort)
             row: Dict[str, Any] = {"task": task.name, "op": task.op, "format": task.fmt}
             try:
-                for engine in self.engines:
-                    with open(task.input_file, "rb") as f:
-                        body = f.read()
-                    try:
-                        output = self.clients[engine.key].post(query, body)[2]
-                        self.validate_output(task, output)
-                    except quality.ValidationError as exc:
-                        raise TaskFailure(engine.key, f"saída recusada: {exc}") from exc
-                    except Exception as exc:
-                        raise TaskFailure(engine.key, str(exc)) from exc
-
-                    url = f"{engine.url}?{urllib.parse.urlencode(query)}"
-                    try:
-                        stats = load.run_oha(url, task.input_file, duration_s, concurrency, oha_bin=oha_bin)
-                    except load.LoadError as exc:
-                        raise TaskFailure(engine.key, str(exc)) from exc
-                    if stats.success_rate < 1.0:
-                        raise TaskFailure(
-                            engine.key,
-                            f"{stats.requests - stats.ok_requests} de {stats.requests} requisições sem 2xx "
-                            f"(status {stats.status_codes}, erros {stats.errors})",
-                        )
-                    row[engine.key] = stats.to_dict()
+                for engine in self.duel:
+                    row[engine.key] = self.load_engine(engine, task, q, effort, duration_s, concurrency, oha_bin)
             except TaskFailure as failure:
                 self.record_failure(task.name, failure)
                 continue
@@ -1371,6 +1504,13 @@ class ArenaBenchmark:
             )
             ratio = row["throughput_ratio_rust_over_go"] or 1.0
             row["winner"] = "Empate" if abs(ratio - 1.0) <= LOAD_TIE_TOLERANCE else ("Rust" if ratio > 1 else "Go")
+            for engine in self.extras:
+                if not self.engine_supports_impl(engine.key, task):
+                    continue
+                try:
+                    row[engine.key] = self.load_engine(engine, task, q, effort, duration_s, concurrency, oha_bin)
+                except TaskFailure as failure:
+                    self.record_failure(task.name, failure)
             results.append(row)
             print(f"Go {go_rps:7.1f} req/s (p99 {row['go']['latency_ms']['p99']:.1f} ms) | "
                   f"Rust {rust_rps:7.1f} req/s (p99 {row['rust']['latency_ms']['p99']:.1f} ms) | {row['winner']}")
@@ -1429,6 +1569,16 @@ class ArenaBenchmark:
                 f"| {u['requests_per_sec']:.1f} | {u['latency_ms']['p50']:.1f} | {u['latency_ms']['p95']:.1f} | {u['latency_ms']['p99']:.1f} "
                 f"| {r['throughput_ratio_rust_over_go']:.2f}x | {r['winner']} |"
             )
+        for engine in self.extras:
+            label = ENGINE_LABELS[engine.key]
+            md.append(f"\n## {label} (fora do duelo)\n")
+            md.append(f"| Tarefa | {label} req/s | p50 | p95 | p99 |")
+            md.append("|---|---|---|---|---|")
+            for r in results:
+                if engine.key in r:
+                    x = r[engine.key]
+                    md.append(f"| {r['task']} | {x['requests_per_sec']:.1f} | {x['latency_ms']['p50']:.1f} "
+                              f"| {x['latency_ms']['p95']:.1f} | {x['latency_ms']['p99']:.1f} |")
         with open(os.path.join(output_dir, "LOAD.md"), "w", encoding="utf-8") as f:
             f.write("\n".join(md) + "\n")
         print(f"\n[✓] Relatórios de carga exportados para {output_dir} (LOAD.md, benchmark_load.json)")
@@ -1460,6 +1610,12 @@ def main() -> int:
     parser.add_argument("--rust-bin", default="./rust/target/release/arena-batch", help="Caminho do binário Rust arena-batch")
     parser.add_argument("--go-url", default="http://localhost:8080/run", help="URL do endpoint Go")
     parser.add_argument("--rust-url", default="http://localhost:8081/run", help="URL do endpoint Rust")
+    parser.add_argument("--extra-engines", nargs="+", choices=EXTRA_ENGINES, default=[],
+                        help="Mede também estes engines, numa classificação separada do duelo Go × Rust")
+    parser.add_argument("--cpp-bin", default="./cpp/bin/arena-batch", help="Caminho do binário C++ arena-batch")
+    parser.add_argument("--python-bin", default="./python/bin/arena-batch", help="Caminho do arena-batch Python")
+    parser.add_argument("--cpp-url", default="http://localhost:8082/run", help="URL do endpoint C++")
+    parser.add_argument("--python-url", default="http://localhost:8083/run", help="URL do endpoint Python")
     parser.add_argument("--corpus-dir", default="./harness/fixtures/corpus", help="Diretório do corpus de imagens PAM")
     parser.add_argument("--iterations", type=int, default=MIN_ITERATIONS, help=f"Número de iterações medidas por teste (mínimo {MIN_ITERATIONS})")
     parser.add_argument("--warmup", type=int, default=2, help="Número de iterações de warmup descartadas")
@@ -1497,6 +1653,11 @@ def main() -> int:
             tmp_dir=args.tmp_dir or default_tmp_dir(arena),
             tier=args.tier,
             all_impls=args.all_impls,
+            cpp_bin=args.cpp_bin,
+            python_bin=args.python_bin,
+            cpp_url=args.cpp_url,
+            python_url=args.python_url,
+            extra_engines=args.extra_engines,
         )
     except quality.ReferenceUnavailable as exc:
         print(f"ERRO: {exc}", file=sys.stderr)

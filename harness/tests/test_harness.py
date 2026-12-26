@@ -156,6 +156,14 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(s.errors, {})
         self.assertEqual(s.success_rate, 1.0)
 
+    def test_no_completed_request_is_reported_as_such(self):
+        # Sem respostas o oha devolve null nos percentis.
+        doc = json.loads(self.sample())
+        doc.update(statusCodeDistribution={}, errorDistribution={"aborted due to deadline": 4})
+        doc["latencyPercentiles"] = dict.fromkeys(doc["latencyPercentiles"])
+        with self.assertRaisesRegex(load.LoadError, "nenhuma requisição"):
+            load.parse_oha_json(json.dumps(doc))
+
     def test_real_errors_and_non_2xx_lower_the_success_rate(self):
         doc = json.loads(self.sample())
         doc["statusCodeDistribution"] = {"200": 30, "400": 8}
@@ -313,6 +321,64 @@ class ValidationFlowTests(unittest.TestCase):
             result = b.benchmark_task(task)
             self.assertTrue(result["go"]["quality"]["exact"])
             self.assertTrue(result["rust"]["quality"]["validated"])
+
+    def test_a_failing_extra_engine_does_not_drop_the_duel(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = self.png_of(d, "good.png", "photo.pam")
+            bad = self.png_of(d, "bad.png", "photo.pam", tweak=True)
+            b = self.benchmark(d, good, good)
+            b.extras = [bench.Engine("cpp", self.make_engine(d, "cpp", bad), "http://localhost:1/run")]
+            b.engines = b.duel + b.extras
+            b.startup_ms["cpp"] = bench.summarize([1.0] * 5)
+            task = bench.Task("Encode PNG [photo.pam]", "encode", "png", "lossless", os.path.join(CORPUS, "photo.pam"))
+            b.results = [b.benchmark_task(task)]
+            b.export_reports(d)
+            markdown = read_bytes(os.path.join(d, "PODIUM.md")).decode()
+        self.assertTrue(b.results[0]["rust"]["quality"]["exact"])
+        self.assertEqual([f["engine"] for f in b.failures], ["cpp"])
+        self.assertIn("falhou", markdown)
+
+
+def engines_result(**medians):
+    """Resultado de uma tarefa; None marca um engine que não suporta a tarefa."""
+    result = {"op": "encode", "metric": "wall_ms"}
+    for key, median in medians.items():
+        result[key] = {"supported": False} if median is None else {"wall_ms": stats(median)}
+    return result
+
+
+class ExtraEngineTests(unittest.TestCase):
+    KEYS = ["go", "rust", "cpp"]
+
+    def test_ranking_only_uses_tasks_every_engine_completed(self):
+        # Na segunda tarefa o C++ não participa; contá-la daria ao Rust uma vitória sem adversário.
+        results = [engines_result(go=20, rust=10, cpp=5), engines_result(go=20, rust=10, cpp=None)]
+        ranking = bench.rank_engines(results, self.KEYS)
+        self.assertEqual([r["engine"] for r in ranking], ["cpp", "rust", "go"])
+        self.assertEqual([r["tasks"] for r in ranking], [1, 1, 1])
+        self.assertEqual([r["wins"] for r in ranking], [1, 0, 0])
+        self.assertAlmostEqual(ranking[2]["geomean_slowdown"], 4.0)
+
+    def test_a_tie_with_any_engine_is_not_a_win(self):
+        result = engines_result(go=10, rust=30, cpp=11)
+        result["go"]["wall_ms"] = stats(10, 9, 12)
+        self.assertIsNone(bench.fastest_engine(result, self.KEYS))
+
+    def test_extra_engines_never_enter_the_duel_scoreboard(self):
+        b = bench.ArenaBenchmark(validate=False, equal_quality=False, extra_engines=["python", "cpp"])
+        self.assertEqual([e.key for e in b.duel], ["go", "rust"])
+        self.assertEqual([e.key for e in b.engines], ["go", "rust", "cpp", "python"])
+        self.assertEqual([e.key for e in bench.ArenaBenchmark(validate=False).engines], ["go", "rust"])
+
+    def test_portable_tier_only_asks_the_extras_for_png(self):
+        b = bench.ArenaBenchmark(validate=False, tier="portable", extra_engines=["cpp", "python"])
+        png = bench.Task("t", "encode", "png", "lossless", "x")
+        to_webp = bench.Task("t", "transcode", "png", "lossy", "x", "webp")
+        for key in bench.EXTRA_ENGINES:
+            self.assertTrue(b.engine_supports_impl(key, png))
+            self.assertFalse(b.engine_supports_impl(key, to_webp))
+        python = b.engines[-1]
+        self.assertEqual(b.engine_request_args(python, png, 75, 4)[1]["impl"], "pure")
 
 
 class FailureReportingTests(unittest.TestCase):
