@@ -30,12 +30,17 @@ jobs:
       has_go: ${{ steps.plan.outputs.has_go }}
       rust: ${{ steps.plan.outputs.rust }}
       has_rust: ${{ steps.plan.outputs.has_rust }}
+      cpp: ${{ steps.plan.outputs.cpp }}
+      has_cpp: ${{ steps.plan.outputs.has_cpp }}
+      python: ${{ steps.plan.outputs.python }}
+      has_python: ${{ steps.plan.outputs.has_python }}
       arena: ${{ steps.plan.outputs.arena }}
       docker: ${{ steps.plan.outputs.docker }}
       purity: ${{ steps.plan.outputs.purity }}
       harness: ${{ steps.plan.outputs.harness }}
       arena_go: ${{ steps.registry.outputs.arena_go }}
       arena_rust: ${{ steps.registry.outputs.arena_rust }}
+      arena_cpp: ${{ steps.registry.outputs.arena_cpp }}
     steps:
       - name: Checkout source code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,7 +80,7 @@ jobs:
       - name: Read arena variants
         id: registry
         run: |
-          jq -r '. as $r | "arena_go=" + ([$r.variants[] | select(.id == $r.arena.go)][0] | tojson), "arena_rust=" + ([$r.variants[] | select(.id == $r.arena.rust)][0] | tojson)' \
+          jq -r '. as $r | "arena_go=" + ([$r.variants[] | select(.id == $r.arena.go)][0] | tojson), "arena_rust=" + ([$r.variants[] | select(.id == $r.arena.rust)][0] | tojson), "arena_cpp=" + ([$r.variants[] | select(.id == $r.arena.cpp)][0] | tojson)' \
             .github/ci-variants.json >> "${GITHUB_OUTPUT}"
 
   purity-guard:
@@ -116,6 +121,35 @@ jobs:
       path: ${{ matrix.path }}
       bin_dir: ${{ matrix.bin_dir }}
 
+  cpp:
+    name: "C++ ${{ matrix.id }}"
+    needs: plan
+    if: needs.plan.outputs.has_cpp == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.cpp) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_cpp.yml
+    with:
+      id: ${{ matrix.id }}
+      path: ${{ matrix.path }}
+      bin_dir: ${{ matrix.bin_dir }}
+
+  python:
+    name: "Python ${{ matrix.id }}"
+    needs: plan
+    if: needs.plan.outputs.has_python == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.python) }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/_python.yml
+    with:
+      id: ${{ matrix.id }}
+      path: ${{ matrix.path }}
+
   docker:
     name: "Docker"
     needs: plan
@@ -134,7 +168,7 @@ jobs:
 
   arena:
     name: "Arena"
-    needs: [plan, go, rust]
+    needs: [plan, go, rust, cpp]
     if: needs.plan.outputs.arena == 'true'
     permissions:
       contents: read
@@ -144,12 +178,14 @@ jobs:
       go_bin_dir: ${{ fromJSON(needs.plan.outputs.arena_go).bin_dir }}
       rust_id: ${{ fromJSON(needs.plan.outputs.arena_rust).id }}
       rust_bin_dir: ${{ fromJSON(needs.plan.outputs.arena_rust).bin_dir }}
+      cpp_id: ${{ fromJSON(needs.plan.outputs.arena_cpp).id }}
+      cpp_bin_dir: ${{ fromJSON(needs.plan.outputs.arena_cpp).bin_dir }}
 
   # Único check obrigatório: jobs ignorados pelo plano contam como sucesso.
   ci-ok:
     name: "CI OK"
     if: always()
-    needs: [plan, purity-guard, go, rust, docker, harness, arena]
+    needs: [plan, purity-guard, go, rust, cpp, python, docker, harness, arena]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

@@ -28,6 +28,8 @@ A **Image Processor Arena** é um ambiente comparativo e rigoroso de benchmarkin
 
 O projeto opera sob uma política estrita de pureza de ecossistema: **zero CGO, zero FFI, zero dependências C compiladas, zero purego e zero WASM**. Apenas código nativo seguro em suas respectivas linguagens é admitido, com validação de pureza automatizada por scripts dedicados (`./scripts/check-purity-*.sh`) e checagem da árvore de dependências (`rust/deny.toml`).
 
+C++ e Python também têm engines com o mesmo contrato, medidos nas mesmas tarefas, mas **fora do duelo**: usam bibliotecas nativas (libpng, libjpeg-turbo, libwebp, libavif, libjxl; Pillow e NumPy no Python), então aparecem numa classificação à parte do pódio Go × Rust.
+
 ### Principais Destaques e Capacidades:
 - **Operações Avaliadas**:
   - `encode`: Codificação de buffers brutos de pixels para formatos comprimidos.
@@ -119,6 +121,10 @@ Se desejar executar os binários e scripts diretamente no host:
    # Testes unitários do Rust
    cargo test --manifest-path rust/Cargo.toml
 
+   # Testes do C++ (compila as variantes GCC, Clang e portável) e do Python
+   make -C cpp test
+   python3 -m unittest python.tests.test_python_engine
+
    # Testes do harness (regra de empate, razão geométrica, busca do q equivalente, parser do oha, recusa de saídas inválidas)
    python3 -m unittest discover -s harness/tests
    ```
@@ -130,6 +136,13 @@ Se desejar executar os binários e scripts diretamente no host:
 
    # Rust (Porta 8081 - em outro terminal)
    PORT=8081 cargo run --manifest-path rust/Cargo.toml --bin arena-server --release
+
+   # C++ (Porta 8082, opcional). Requer as versões de desenvolvimento de libpng, libjpeg-turbo, libwebp,
+   # libjxl e libavif 1.0+; sem a libavif o build funciona, mas AVIF é recusado
+   make -C cpp bin/arena-server bin/arena-batch && PORT=8082 ./cpp/bin/arena-server
+
+   # Python (Porta 8083, opcional)
+   pip install -r python/requirements.txt && PORT=8083 ./python/bin/arena-server
    ```
 
 4. **Executar a Validação Cruzada (16/16 fixtures contra Gabarito Python)**:
@@ -150,6 +163,9 @@ Se desejar executar os binários e scripts diretamente no host:
 
    # Modo http: com os servidores em execução, mede o tempo de CODEC que o servidor reporta (X-Arena-*-Ns)
    python3 harness/benchmark_arena.py --mode http --go-url http://localhost:8080/run --rust-url http://localhost:8081/run
+
+   # Inclui C++ e Python (portas 8082 e 8083), numa classificação separada do duelo; vale nos três modos
+   python3 harness/benchmark_arena.py --mode http --extra-engines cpp python
 
    # Modo load: carga concorrente com o oha (p50/p95/p99 e req/s), gera results/LOAD.md e benchmark_load.json
    python3 harness/benchmark_arena.py --mode load --duration 10 --concurrency 8

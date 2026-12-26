@@ -68,6 +68,8 @@ def parse_oha_json(text: str) -> LoadStats:
         status_codes = {str(k): int(v) for k, v in (doc.get("statusCodeDistribution") or {}).items()}
         errors = {str(k): int(v) for k, v in (doc.get("errorDistribution") or {}).items()}
         aborted = errors.pop(DEADLINE_ABORT, 0)
+        if not status_codes and not errors:
+            raise LoadError("nenhuma requisição terminou dentro do tempo de carga; aumente --duration")
         return LoadStats(
             requests=sum(status_codes.values()) + sum(errors.values()),
             ok_requests=sum(n for code, n in status_codes.items() if code.startswith("2")),
@@ -137,7 +139,4 @@ def run_oha(
     )
     if res.returncode != 0:
         raise LoadError(f"oha falhou ({res.returncode}): {res.stderr.decode(errors='replace').strip()}")
-    stats = parse_oha_json(res.stdout.decode())
-    if stats.requests == 0:
-        raise LoadError(f"o oha não completou nenhuma requisição em {url}")
-    return stats
+    return parse_oha_json(res.stdout.decode())

@@ -10,9 +10,11 @@
   ],
   "harness": ["harness/"],
   "docker": ["docker/", "docker-compose.yml"],
-  "arena": { "go": "go", "rust": "rust" },
+  "arena": { "go": "go", "rust": "rust", "cpp": "cpp" },
   "variants": [
     { "id": "go", "lang": "go", "path": "go", "bin_dir": "go/bin" },
-    { "id": "rust", "lang": "rust", "path": "rust", "bin_dir": "rust/target/release" }
+    { "id": "rust", "lang": "rust", "path": "rust", "bin_dir": "rust/target/release" },
+    { "id": "cpp", "lang": "cpp", "path": "cpp", "bin_dir": "cpp/bin" },
+    { "id": "python", "lang": "python", "path": "python" }
   ]
 }

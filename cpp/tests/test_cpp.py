@@ -8,6 +8,8 @@ import sys
 import json
 import time
 import signal
+import socket
+import struct
 import subprocess
 import urllib.request
 import urllib.error
@@ -108,6 +110,46 @@ def test_codecs_roundtrip():
         print(f"  [✓] Codec {fmt.upper()} roundtrip OK ({len(enc_res.stdout)} bytes)")
 
 
+def test_lossless_is_exact():
+    print("[*] Testando igualdade exata dos modos lossless...")
+    batch_bin = os.path.join(BIN_DIR, "arena-batch")
+    for image in ["photo.pam", "alpha.pam"]:
+        path = os.path.join(CORPUS_DIR, image)
+        original = open(path, "rb").read().split(b"ENDHDR\n", 1)[1]
+        for fmt in ["png", "webp", "jxl"]:
+            encoded = run_cmd([batch_bin, "--op", "encode", "--format", fmt, "--mode", "lossless", "--input", path])
+            decoded = run_cmd([batch_bin, "--op", "decode", "--format", fmt], stdin=encoded.stdout)
+            assert decoded.stdout.split(b"ENDHDR\n", 1)[1] == original, f"{fmt} lossless alterou {image}"
+    print("  [✓] PNG, WebP e JXL lossless preservam todos os bytes, inclusive sob alpha 0")
+
+
+def test_avif_is_native():
+    print("[*] Testando AVIF nativo (libavif)...")
+    batch_bin = os.path.join(BIN_DIR, "arena-batch")
+    sample_pam = os.path.join(CORPUS_DIR, "alpha.pam")
+    # PATH vazio: o tempo medido só é do C++ se o codec não depender de outro programa.
+    env = {**os.environ, "PATH": ""}
+    encode = [batch_bin, "--op", "encode", "--format", "avif", "--input", sample_pam]
+    enc_res = subprocess.run(encode, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+
+    if subprocess.run(["pkg-config", "--exists", "libavif"]).returncode != 0:
+        assert enc_res.returncode != 0 and b"libavif" in enc_res.stderr, "Sem libavif, o erro deveria citá-la"
+        print("  [!] libavif ausente: roundtrip AVIF NÃO testado, só a mensagem de erro")
+        return
+
+    assert enc_res.returncode == 0, enc_res.stderr.decode("utf-8")
+    decode = [batch_bin, "--op", "decode", "--format", "avif"]
+    dec_res = subprocess.run(decode, input=enc_res.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    assert dec_res.returncode == 0, dec_res.stderr.decode("utf-8")
+    header = dec_res.stdout[:200]
+    assert b"WIDTH 512\n" in header and b"HEIGHT 512\n" in header and b"DEPTH 4\n" in header, header
+
+    limited = subprocess.run(decode, input=enc_res.stdout, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                             env={**env, "ARENA_MAX_PIXELS": "1000"})
+    assert limited.returncode != 0, "Decode AVIF deveria respeitar ARENA_MAX_PIXELS"
+    print(f"  [✓] Codec AVIF roundtrip OK ({len(enc_res.stdout)} bytes)")
+
+
 def test_server():
     print("[*] Testando arena-server HTTP...")
     server_bin = os.path.join(BIN_DIR, "arena-server")
@@ -171,6 +213,19 @@ def test_server():
             assert e.code == 413
             print("  [✓] POST /run excesso de bytes -> 413 Payload Too Large")
 
+        # 5. Clientes que desconectam sem ler a resposta não derrubam o servidor
+        photo = open(os.path.join(CORPUS_DIR, "photo.png"), "rb").read()
+        head = f"POST /run?op=decode&format=png HTTP/1.1\r\nContent-Length: {len(photo)}\r\n\r\n".encode()
+        for _ in range(5):
+            with socket.create_connection(("localhost", port), timeout=5) as conn:
+                conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))
+                conn.sendall(head + photo)
+        time.sleep(0.5)
+        assert proc.poll() is None, "Servidor morreu quando o cliente desconectou"
+        with urllib.request.urlopen(f"http://localhost:{port}/health", timeout=5) as resp:
+            assert resp.status == 200
+        print("  [✓] Cliente que desconecta não derruba o servidor")
+
     finally:
         proc.terminate()
         try:
@@ -188,6 +243,8 @@ def main():
     test_contract_rejections()
     test_portable_limitations()
     test_codecs_roundtrip()
+    test_lossless_is_exact()
+    test_avif_is_native()
     test_server()
     print("=" * 60)
     print("TODOS OS TESTES C++ PASSARAM COM SUCESSO!")

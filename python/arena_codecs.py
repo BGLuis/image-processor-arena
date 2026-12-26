@@ -23,7 +23,7 @@ import zlib
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
-from python.arena_pam import PamImage
+from python.arena_pam import PamImage, get_max_pixels
 
 # Constantes do contrato
 MODE_LOSSY = "lossy"
@@ -157,6 +157,78 @@ def is_animated_webp(data: bytes) -> bool:
     )
 
 
+def check_max_pixels(width: int, height: int) -> None:
+    if width <= 0 or height <= 0:
+        raise InvalidParamsError(f"Invalid image dimensions {width}x{height}")
+    max_pixels = get_max_pixels()
+    if width * height > max_pixels:
+        raise InvalidParamsError(
+            f"Image dimensions {width}x{height} ({width * height} pixels) exceed limit of {max_pixels} pixels"
+        )
+
+
+JXL_CODESTREAM_SIGNATURE = b"\xff\x0a"
+JXL_CONTAINER_SIGNATURE = b"\x00\x00\x00\x0cJXL \r\n\x87\n"
+JXL_SIZE_HEADER_END = 12  # assinatura (2 bytes) + SizeHeader (no máximo 68 bits)
+JXL_RATIOS = {1: (1, 1), 2: (12, 10), 3: (4, 3), 4: (3, 2), 5: (16, 9), 6: (5, 4), 7: (2, 1)}
+
+
+def _jxl_codestream_start(data: bytes) -> bytes:
+    if data.startswith(JXL_CODESTREAM_SIGNATURE):
+        return data[:JXL_SIZE_HEADER_END]
+
+    start = b""
+    pos = len(JXL_CONTAINER_SIGNATURE)
+    while pos + 8 <= len(data) and len(start) < JXL_SIZE_HEADER_END:
+        size = int.from_bytes(data[pos : pos + 4], "big")
+        kind = data[pos + 4 : pos + 8]
+        payload = pos + 8
+        if size == 1:
+            size = int.from_bytes(data[payload : payload + 8], "big")
+            payload += 8
+        end = pos + size if size else len(data)
+        if end < payload:
+            break
+        if kind == b"jxlp":
+            payload += 4  # índice da parte
+        if kind in (b"jxlc", b"jxlp"):
+            start += data[payload : min(end, payload + JXL_SIZE_HEADER_END)]
+        pos = end
+    return start[:JXL_SIZE_HEADER_END]
+
+
+def jxl_dimensions(data: bytes) -> Tuple[int, int]:
+    """Lê largura e altura do SizeHeader do JPEG XL (ISO/IEC 18181-1) sem decodificar a imagem."""
+    start = _jxl_codestream_start(data)
+    if not start.startswith(JXL_CODESTREAM_SIGNATURE):
+        raise InvalidParamsError("decode jxl: missing codestream")
+    bits = int.from_bytes(start[2:], "little")
+    available = 8 * (len(start) - 2)
+
+    def take(count: int) -> int:
+        nonlocal bits, available
+        if count > available:
+            raise InvalidParamsError("decode jxl: truncated header")
+        value = bits & ((1 << count) - 1)
+        bits >>= count
+        available -= count
+        return value
+
+    multiple_of_8 = take(1)
+
+    def side() -> int:
+        if multiple_of_8:
+            return (take(5) + 1) * 8
+        return take((9, 13, 18, 30)[take(2)]) + 1
+
+    height = side()
+    ratio = take(3)
+    if ratio == 0:
+        return side(), height
+    numerator, denominator = JXL_RATIOS[ratio]
+    return height * numerator // denominator, height
+
+
 def get_mime_type(format_str: str) -> str:
     fmt = normalize_format(format_str)
     if fmt == "png":
@@ -254,6 +326,7 @@ def decode_png_pure(data: bytes) -> PamImage:
 
         if ctype == b"IHDR":
             width, height, bit_depth, color_type, comp_m, filt_m, interlace_m = struct.unpack(">IIBBBBB", cdata)
+            check_max_pixels(width, height)
             if bit_depth != 8:
                 raise UnsupportedFormatError(f"Unsupported PNG bit depth: {bit_depth}")
             if color_type == 2:
@@ -269,17 +342,21 @@ def decode_png_pure(data: bytes) -> PamImage:
         elif ctype == b"IEND":
             break
 
+    if not depth:
+        raise InvalidParamsError("PNG missing IHDR chunk")
     if not idat_parts:
         raise InvalidParamsError("PNG missing IDAT chunks")
 
+    stride = width * depth
+    expected_size = (stride + 1) * height
+    inflater = zlib.decompressobj()
     try:
-        raw = zlib.decompress(b"".join(idat_parts))
+        # O byte extra evita max_length=0, que o zlib trata como "sem limite".
+        raw = inflater.decompress(b"".join(idat_parts), expected_size + 1)
     except Exception as e:
         raise InvalidParamsError(f"PNG decompression error: {e}")
 
-    stride = width * depth
-    expected_size = (stride + 1) * height
-    if len(raw) < expected_size:
+    if len(raw) < expected_size or (len(raw) == expected_size and not inflater.eof):
         raise InvalidParamsError("PNG truncated scanlines")
 
     recon = bytearray(stride * height)
@@ -408,7 +485,8 @@ def encode_pillow(pam: PamImage, params: CodecParams) -> bytes:
     elif fmt == "webp":
         method = EFFORT_STEP[params.effort - 1]
         if params.mode == MODE_LOSSLESS:
-            im.save(buf, format="WEBP", lossless=True)
+            # Sem exact=True a libwebp zera a cor dos pixels transparentes, e a saída deixa de ser lossless.
+            im.save(buf, format="WEBP", lossless=True, exact=True)
         else:
             im.save(buf, format="WEBP", lossless=False, quality=params.q, method=method)
 
@@ -439,9 +517,17 @@ def decode_pillow(data: bytes, format_hint: str) -> PamImage:
     if fmt == "webp" and is_animated_webp(data):
         raise InvalidParamsError("decode webp: animated WebP is not supported")
 
+    # O plugin de JXL decodifica a imagem inteira já no Image.open, então o limite vem do cabeçalho.
+    if fmt == "jxl":
+        check_max_pixels(*jxl_dimensions(data))
+
     try:
-        im = Image.open(io.BytesIO(data))
+        # Sem `formats`, um ICO ou outro container passaria pelo limite e só revelaria o tamanho real no load().
+        im = Image.open(io.BytesIO(data), formats=[fmt.upper()])
+        check_max_pixels(im.width, im.height)
         im.load()
+    except InvalidParamsError:
+        raise
     except Exception as e:
         raise InvalidParamsError(f"Decode error for {fmt}: {e}")
 

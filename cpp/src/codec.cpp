@@ -4,9 +4,9 @@
 
 #include <iostream>
 #include <sstream>
+#include <algorithm>
 #include <cstring>
-#include <unistd.h>
-#include <sys/wait.h>
+#include <thread>
 
 #ifdef ARENA_PORTABLE
 #if __has_include("vendor/lodepng/lodepng.h")
@@ -24,6 +24,9 @@
 #include <jxl/encode.h>
 #include <jxl/decode.h>
 #include <jxl/thread_parallel_runner.h>
+#ifdef ARENA_HAVE_AVIF
+#include <avif/avif.h>
+#endif
 #endif
 
 namespace arena {
@@ -65,69 +68,82 @@ static void png_read_fn(png_structp png_ptr, png_bytep outBytes, png_size_t byte
     mr->offset += byteCountToRead;
 }
 
-// Subprocess pipe helper for AVIF encode/decode
-static bool run_python_pipe(const std::string& script,
-                            const uint8_t* in_data, size_t in_size,
-                            std::vector<uint8_t>* out_data,
-                            std::string* err) {
-    int in_pipe[2];
-    int out_pipe[2];
-    if (pipe(in_pipe) != 0 || pipe(out_pipe) != 0) {
-        if (err) *err = "pipe creation failed";
-        return false;
-    }
+#ifdef ARENA_HAVE_AVIF
+using AvifImagePtr = std::unique_ptr<avifImage, decltype(&avifImageDestroy)>;
+using AvifEncoderPtr = std::unique_ptr<avifEncoder, decltype(&avifEncoderDestroy)>;
+using AvifDecoderPtr = std::unique_ptr<avifDecoder, decltype(&avifDecoderDestroy)>;
 
-    pid_t pid = fork();
-    if (pid < 0) {
-        if (err) *err = "fork failed";
-        close(in_pipe[0]); close(in_pipe[1]);
-        close(out_pipe[0]); close(out_pipe[1]);
-        return false;
-    }
-
-    if (pid == 0) {
-        // Child process
-        close(in_pipe[1]);
-        close(out_pipe[0]);
-        dup2(in_pipe[0], STDIN_FILENO);
-        dup2(out_pipe[1], STDOUT_FILENO);
-        close(in_pipe[0]);
-        close(out_pipe[1]);
-
-        execlp("python3", "python3", "-c", script.c_str(), nullptr);
-        _exit(127);
-    }
-
-    // Parent process
-    close(in_pipe[0]);
-    close(out_pipe[1]);
-
-    // Write input data in chunks
-    size_t written = 0;
-    while (written < in_size) {
-        ssize_t nw = write(in_pipe[1], in_data + written, in_size - written);
-        if (nw <= 0) break;
-        written += nw;
-    }
-    close(in_pipe[1]);
-
-    // Read output data
-    out_data->clear();
-    char buf[65536];
-    ssize_t nr;
-    while ((nr = read(out_pipe[0], buf, sizeof(buf))) > 0) {
-        out_data->insert(out_data->end(), buf, buf + nr);
-    }
-    close(out_pipe[0]);
-
-    int status = 0;
-    waitpid(pid, &status, 0);
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        if (err) *err = "python helper failed with exit code " + std::to_string(WEXITSTATUS(status));
-        return false;
-    }
-    return true;
+static int avif_threads() {
+    return static_cast<int>(std::max(1u, std::thread::hardware_concurrency()));
 }
+
+static bool avif_ok(avifResult result, const char* step, std::string* err) {
+    if (result == AVIF_RESULT_OK) return true;
+    if (err) *err = std::string(step) + " failed: " + avifResultToString(result);
+    return false;
+}
+
+static std::vector<uint8_t> encode_avif(const PamImage& img, const EncodeParams& params, std::string* err) {
+    AvifImagePtr image(avifImageCreate(img.width, img.height, 8, AVIF_PIXEL_FORMAT_YUV420), avifImageDestroy);
+    AvifEncoderPtr encoder(avifEncoderCreate(), avifEncoderDestroy);
+    if (!image || !encoder) {
+        if (err) *err = "libavif allocation failed";
+        return {};
+    }
+    image->colorPrimaries = AVIF_COLOR_PRIMARIES_BT709;
+    image->transferCharacteristics = AVIF_TRANSFER_CHARACTERISTICS_SRGB;
+    image->matrixCoefficients = AVIF_MATRIX_COEFFICIENTS_BT601;
+    image->yuvRange = AVIF_RANGE_FULL;
+
+    avifRGBImage rgb;
+    avifRGBImageSetDefaults(&rgb, image.get());
+    rgb.format = (img.depth == 4) ? AVIF_RGB_FORMAT_RGBA : AVIF_RGB_FORMAT_RGB;
+    rgb.pixels = const_cast<uint8_t*>(img.data.data());
+    rgb.rowBytes = static_cast<uint32_t>(img.width) * img.depth;
+    if (!avif_ok(avifImageRGBToYUV(image.get(), &rgb), "avifImageRGBToYUV", err)) return {};
+
+    encoder->quality = params.q;
+    encoder->speed = avif_speed(params.effort);
+    encoder->maxThreads = avif_threads();
+
+    avifRWData output = AVIF_DATA_EMPTY;
+    avifResult result = avifEncoderWrite(encoder.get(), image.get(), &output);
+    std::vector<uint8_t> out;
+    if (avif_ok(result, "avifEncoderWrite", err)) out.assign(output.data, output.data + output.size);
+    avifRWDataFree(&output);
+    return out;
+}
+
+static std::unique_ptr<PamImage> decode_avif(const uint8_t* data, size_t size, int max_pixels, std::string* err) {
+    AvifDecoderPtr decoder(avifDecoderCreate(), avifDecoderDestroy);
+    if (!decoder) {
+        if (err) *err = "libavif allocation failed";
+        return nullptr;
+    }
+    // libavif recusa um limite acima do seu próprio padrão.
+    decoder->imageSizeLimit = std::min<uint32_t>(max_pixels, AVIF_DEFAULT_IMAGE_SIZE_LIMIT);
+    decoder->maxThreads = avif_threads();
+    if (!avif_ok(avifDecoderSetIOMemory(decoder.get(), data, size), "avifDecoderSetIOMemory", err) ||
+        !avif_ok(avifDecoderParse(decoder.get()), "avifDecoderParse", err) ||
+        !avif_ok(avifDecoderNextImage(decoder.get()), "avifDecoderNextImage", err)) {
+        return nullptr;
+    }
+
+    const avifImage* image = decoder->image;
+    int depth = decoder->alphaPresent ? 4 : 3;
+    std::vector<uint8_t> pixels(static_cast<size_t>(image->width) * image->height * depth);
+    avifRGBImage rgb;
+    avifRGBImageSetDefaults(&rgb, image);
+    rgb.depth = 8;
+    rgb.format = (depth == 4) ? AVIF_RGB_FORMAT_RGBA : AVIF_RGB_FORMAT_RGB;
+    rgb.pixels = pixels.data();
+    rgb.rowBytes = image->width * depth;
+    if (!avif_ok(avifImageYUVToRGB(image, &rgb), "avifImageYUVToRGB", err)) return nullptr;
+    return std::make_unique<PamImage>(image->width, image->height, depth, std::move(pixels));
+}
+#else
+static const char* const AVIF_UNAVAILABLE = "avif support not compiled in (libavif not found at build time)";
+#endif
 
 #endif // !ARENA_PORTABLE
 
@@ -218,54 +234,45 @@ std::vector<uint8_t> encode_image(const PamImage& img, const EncodeParams& param
             if (err) *err = "WebP side exceeds max 16383";
             return {};
         }
-        if (params.mode == "lossless") {
-            uint8_t* output = nullptr;
-            size_t out_size = 0;
-            if (img.depth == 4) {
-                out_size = WebPEncodeLosslessRGBA(img.data.data(), img.width, img.height, img.width * 4, &output);
-            } else {
-                out_size = WebPEncodeLosslessRGB(img.data.data(), img.width, img.height, img.width * 3, &output);
-            }
-            if (out_size == 0 || !output) {
-                if (err) *err = "WebP lossless encode failed";
-                return {};
-            }
-            std::vector<uint8_t> out(output, output + out_size);
-            WebPFree(output);
-            return out;
+        bool lossless = params.mode == "lossless";
+        WebPConfig config;
+        WebPConfigInit(&config);
+        if (lossless) {
+            config.lossless = 1;
+            config.quality = 70;
+            // Sem isto o encoder zera a cor dos pixels transparentes, e a saída deixa de ser lossless.
+            config.exact = 1;
         } else {
-            WebPConfig config;
-            WebPConfigInit(&config);
             config.quality = static_cast<float>(params.q);
             config.method = webp_method(params.effort);
-
-            WebPPicture pic;
-            WebPPictureInit(&pic);
-            pic.width = img.width;
-            pic.height = img.height;
-            pic.use_argb = 1;
-            if (img.depth == 4) {
-                WebPPictureImportRGBA(&pic, img.data.data(), img.width * 4);
-            } else {
-                WebPPictureImportRGB(&pic, img.data.data(), img.width * 3);
-            }
-
-            WebPMemoryWriter writer;
-            WebPMemoryWriterInit(&writer);
-            pic.writer = WebPMemoryWrite;
-            pic.custom_ptr = &writer;
-
-            int ok = WebPEncode(&config, &pic);
-            WebPPictureFree(&pic);
-            if (!ok) {
-                WebPMemoryWriterClear(&writer);
-                if (err) *err = "WebP lossy encode failed";
-                return {};
-            }
-            std::vector<uint8_t> out(writer.mem, writer.mem + writer.size);
-            WebPMemoryWriterClear(&writer);
-            return out;
         }
+
+        WebPPicture pic;
+        WebPPictureInit(&pic);
+        pic.width = img.width;
+        pic.height = img.height;
+        pic.use_argb = 1;
+        if (img.depth == 4) {
+            WebPPictureImportRGBA(&pic, img.data.data(), img.width * 4);
+        } else {
+            WebPPictureImportRGB(&pic, img.data.data(), img.width * 3);
+        }
+
+        WebPMemoryWriter writer;
+        WebPMemoryWriterInit(&writer);
+        pic.writer = WebPMemoryWrite;
+        pic.custom_ptr = &writer;
+
+        int ok = WebPEncode(&config, &pic);
+        WebPPictureFree(&pic);
+        if (!ok) {
+            WebPMemoryWriterClear(&writer);
+            if (err) *err = "WebP encode failed";
+            return {};
+        }
+        std::vector<uint8_t> out(writer.mem, writer.mem + writer.size);
+        WebPMemoryWriterClear(&writer);
+        return out;
     }
     else if (fmt == "jxl") {
         JxlEncoder* enc = JxlEncoderCreate(nullptr);
@@ -286,7 +293,9 @@ std::vector<uint8_t> encode_image(const PamImage& img, const EncodeParams& param
         basic_info.bits_per_sample = 8;
         basic_info.num_color_channels = 3;
         basic_info.alpha_bits = (img.depth == 4) ? 8 : 0;
-        basic_info.uses_original_profile = JXL_FALSE;
+        basic_info.num_extra_channels = (img.depth == 4) ? 1 : 0;
+        // Com JXL_FALSE o encoder converte para XYB, que perde precisão mesmo no modo lossless.
+        basic_info.uses_original_profile = (params.mode == "lossless") ? JXL_TRUE : JXL_FALSE;
 
         if (JXL_ENC_SUCCESS != JxlEncoderSetBasicInfo(enc, &basic_info)) {
             JxlEncoderDestroy(enc);
@@ -349,34 +358,12 @@ std::vector<uint8_t> encode_image(const PamImage& img, const EncodeParams& param
             if (err) *err = "avif lossless is not supported";
             return {};
         }
-        // Encode via Pillow
-        std::vector<uint8_t> pam_bytes = img.encode();
-        std::vector<uint8_t> avif_out;
-        std::string script =
-            "import sys, io\n"
-            "from PIL import Image\n"
-            "data = sys.stdin.buffer.read()\n"
-            "hdr_end = data.find(b'ENDHDR\\n')\n"
-            "if hdr_end == -1: sys.exit(1)\n"
-            "raw = data[hdr_end + 7:]\n"
-            "lines = data[:hdr_end].decode('ascii').splitlines()\n"
-            "w, h, d = 0, 0, 3\n"
-            "for l in lines:\n"
-            "    parts = l.strip().split()\n"
-            "    if len(parts) >= 2:\n"
-            "        if parts[0] == 'WIDTH': w = int(parts[1])\n"
-            "        elif parts[0] == 'HEIGHT': h = int(parts[1])\n"
-            "        elif parts[0] == 'DEPTH': d = int(parts[1])\n"
-            "mode = 'RGBA' if d == 4 else 'RGB'\n"
-            "im = Image.frombytes(mode, (w, h), raw)\n"
-            "out = io.BytesIO()\n"
-            "im.save(out, format='AVIF', quality=" + std::to_string(params.q) + ")\n"
-            "sys.stdout.buffer.write(out.getvalue())\n";
-
-        if (!run_python_pipe(script, pam_bytes.data(), pam_bytes.size(), &avif_out, err)) {
-            return {};
-        }
-        return avif_out;
+#ifdef ARENA_HAVE_AVIF
+        return encode_avif(img, params, err);
+#else
+        if (err) *err = AVIF_UNAVAILABLE;
+        return {};
+#endif
     }
     else {
         if (err) *err = "unsupported format: " + fmt;
@@ -640,29 +627,12 @@ std::unique_ptr<PamImage> decode_image(const uint8_t* data, size_t size,
         return std::make_unique<PamImage>(dec_w, dec_h, dec_channels, std::move(decoded_pixels));
     }
     else if (fmt == "avif") {
-        std::vector<uint8_t> pam_out;
-        std::string script =
-            "import sys, io\n"
-            "from PIL import Image\n"
-            "data = sys.stdin.buffer.read()\n"
-            "try:\n"
-            "    im = Image.open(io.BytesIO(data))\n"
-            "    if im.mode not in ('RGB', 'RGBA'):\n"
-            "        im = im.convert('RGBA' if 'A' in im.mode else 'RGB')\n"
-            "    w, h = im.size\n"
-            "    d = 4 if im.mode == 'RGBA' else 3\n"
-            "    tupl = 'RGB_ALPHA' if d == 4 else 'RGB'\n"
-            "    raw = im.tobytes()\n"
-            "    hdr = f'P7\\nWIDTH {w}\\nHEIGHT {h}\\nDEPTH {d}\\nMAXVAL 255\\nTUPLTYPE {tupl}\\nENDHDR\\n'.encode('ascii')\n"
-            "    sys.stdout.buffer.write(hdr + raw)\n"
-            "except Exception as e:\n"
-            "    sys.stderr.write(str(e))\n"
-            "    sys.exit(1)\n";
-
-        if (!run_python_pipe(script, data, size, &pam_out, err)) {
-            return nullptr;
-        }
-        return PamImage::decode(pam_out.data(), pam_out.size(), max_pixels, err);
+#ifdef ARENA_HAVE_AVIF
+        return decode_avif(data, size, max_pixels, err);
+#else
+        if (err) *err = AVIF_UNAVAILABLE;
+        return nullptr;
+#endif
     }
     else {
         if (err) *err = "unsupported decode format: " + fmt;

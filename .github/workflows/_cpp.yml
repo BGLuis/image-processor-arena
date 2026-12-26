@@ -1,0 +1,58 @@
+name: C++ variant
+
+on:
+  workflow_call:
+    inputs:
+      id:
+        description: Variant id (artifact name)
+        required: true
+        type: string
+      path:
+        description: Variant directory (contains the Makefile)
+        required: true
+        type: string
+      bin_dir:
+        description: Directory where the binaries are produced
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  cpp:
+    name: "C++ ${{ inputs.id }} (GCC, Clang, portable)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read  # checkout
+    defaults:
+      run:
+        working-directory: ${{ inputs.path }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install codec libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libavif-dev libjxl-dev libpng-dev libturbojpeg0-dev libwebp-dev zlib1g-dev clang pkg-config
+
+      # O artefato roda em outro runner, cuja CPU pode ser diferente: nada de -march=native.
+      - name: Compile binaries
+        run: make -j"$(nproc)" MARCH=x86-64-v3 all
+
+      - name: Run C++ conformance tests
+        run: python3 tests/test_cpp.py
+
+      - name: Upload binaries
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ inputs.id }}-bin
+          path: |
+            ${{ inputs.bin_dir }}/arena-server
+            ${{ inputs.bin_dir }}/arena-batch
+          if-no-files-found: error
+          retention-days: 1

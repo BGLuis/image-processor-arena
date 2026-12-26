@@ -39,6 +39,7 @@ The arena enforces a strict ecosystem purity rule: **zero CGO, zero FFI, zero co
 - **Execution Modes**:
   - **Batch CLI**: High-throughput command-line binaries (`arena-batch`) for maximum I/O speed on disk or tmpfs ramdisks.
   - **HTTP Server**: Unified REST servers in Go (port 8080) and Rust (port 8081) with microsecond telemetry exposed via HTTP response headers (`X-Arena-*-Ns`).
+  - **C++ and Python engines**: C++ (port 8082) and Python (port 8083) follow the same contract and can be measured with `--extra-engines cpp python`. They rely on native libraries, so they are ranked separately from the Go × Rust podium.
   - **Concurrent load**: the benchmark's `--mode load` drives [`oha`](https://github.com/hatoo/oha) against both servers and reports p50/p95/p99 latency and throughput.
   - **Resource Isolation**: Docker Compose orchestration (the `bench-isolated` profile) with CPU pinning between servers and harness, memory limits, and tmpfs mounts. The CPU sets are configurable through environment variables because the defaults (0-11 and 12-15) belong to one specific machine.
 - **Reliability & Verification**:
