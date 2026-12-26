@@ -2,10 +2,18 @@ CXX ?= g++
 CLANGXX ?= clang++
 
 CXXFLAGS_COMMON = -std=c++20 -Iinclude -I.
-CXXFLAGS_NATIVE = -O3 -march=native
+# Binários que rodam em outra máquina (CI, Docker) precisam de um alvo fixo, ex.: MARCH=x86-64-v3
+MARCH ?= native
+CXXFLAGS_NATIVE = -O3 -march=$(MARCH)
 CXXFLAGS_PORTABLE = -O2 -fno-tree-vectorize -DARENA_PORTABLE
 
-PKG_FLAGS = $(shell pkg-config --cflags --libs libpng16 libturbojpeg libwebp libjxl libjxl_threads dav1d zlib)
+PKGS = libpng16 libturbojpeg libwebp libjxl libjxl_threads zlib
+# Sem a libavif o build continua, e os binários recusam AVIF com uma mensagem de erro.
+ifeq ($(shell pkg-config --exists libavif && echo yes),yes)
+PKGS += libavif
+CXXFLAGS_NATIVE += -DARENA_HAVE_AVIF
+endif
+PKG_FLAGS = $(shell pkg-config --cflags --libs $(PKGS))
 PTHREAD_FLAGS = -pthread
 
 BIN_DIR = bin

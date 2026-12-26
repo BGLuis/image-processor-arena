@@ -391,6 +391,9 @@ HttpServer::~HttpServer() {
 }
 
 void HttpServer::start() {
+    // Um cliente que desconecta no meio da resposta não pode derrubar o servidor.
+    signal(SIGPIPE, SIG_IGN);
+
     server_fd_ = socket(AF_INET, SOCK_STREAM, 0);
     if (server_fd_ < 0) {
         std::cerr << "Failed to create socket" << std::endl;
