@@ -1,109 +1,71 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Trophy, AlertTriangle, ShieldCheck, Zap, Sparkles, ArrowRight } from 'lucide-react';
+import { Trophy, ShieldCheck, Zap, Sparkles } from 'lucide-react';
 import { useData } from '../context/DataContext';
+import { buildLogScale } from '../lib/logScale';
+import type { ImplementationSummary } from '../types';
 
-const langColors: Record<string, string> = {
-  go: 'var(--lang-go)',
-  rust: 'var(--lang-rust)',
-};
+const PLACES = [
+  { title: 'Campeão Geral', color: '#F2C14E', ink: 'text-[#D9A326] dark:text-[#F2C14E]' },
+  { title: '2º Lugar', color: '#C9D1DB', ink: 'text-[#5E584D] dark:text-[#C9D1DB]' },
+  { title: '3º Lugar', color: '#D08B5B', ink: 'text-[#A65B2E] dark:text-[#D08B5B]' },
+];
 
-const langDisplayNames: Record<string, string> = {
-  rust: 'Rust',
-  go: 'Go',
-};
+const isNative = (impl: ImplementationSummary) => impl.tier === 'hybrid';
+
+const formatScore = (score: number) => `${score.toFixed(2).replace('.', ',')}×`;
 
 export default function PodiumSection() {
-  const { implementations, longResults, metadata } = useData();
-  const summary = metadata?.summary;
-  const scoreOf = (language: string) => implementations.find(i => i.language === language)?.score;
+  const { implementations, longResults, languageOf, taskCount } = useData();
 
-  // Highlight 1: Leader
-  const rank1 = implementations.find(i => i.rank === 1) || implementations[0] || {
-    impl_id: 'rust:accelerated:stable:padrao',
-    language: 'rust',
-    toolchain: 'stable',
-    lib: 'padrão',
-    tier: 'accelerated',
-    score: 1.23,
-    wins: 26,
-    podiums: 34,
-    coverage: 34
-  };
-
-  // Highlight 2: Rank 2
-  const rank2 = implementations.find(i => i.rank === 2) || implementations[1] || {
-    impl_id: 'go:accelerated:stable:padrao',
-    language: 'go',
-    toolchain: 'stable',
-    lib: 'padrão',
-    tier: 'accelerated',
-    score: 3.28,
-    wins: 7,
-    podiums: 34,
-    coverage: 34
-  };
-
-  // Best Pure (no FFI / no C bindings)
-  const bestPure = rank1;
-
-  // Best by Operation
   const bestByOp = useMemo(() => {
-    const calcBestForOp = (opName: string) => {
-      const rows = longResults.filter(r => r.op === opName);
-      if (!rows.length) return null;
-      const byImpl = new Map<string, { rels: number[]; lang: string; lib: string; toolchain: string }>();
-      for (const r of rows) {
-        if (!byImpl.has(r.impl_id)) {
-          byImpl.set(r.impl_id, { rels: [], lang: r.language, lib: r.lib, toolchain: r.toolchain });
-        }
-        byImpl.get(r.impl_id)!.rels.push(r.rel_time);
-      }
-      let bestItem = { impl_id: '', score: 999, lang: 'rust', lib: '', toolchain: '' };
-      for (const [id, data] of byImpl.entries()) {
-        const g = Math.exp(data.rels.reduce((acc, v) => acc + Math.log(Math.max(1.0, v)), 0) / data.rels.length);
-        if (g < bestItem.score) {
-          bestItem = { impl_id: id, score: Math.round(g * 100) / 100, lang: data.lang, lib: data.lib, toolchain: data.toolchain };
-        }
-      }
-      return bestItem;
+    const bestOf = (op: string) => {
+      const rows = longResults.filter(r => r.op === op);
+      const tasks = new Set(rows.map(r => r.task_id)).size;
+      const relTimes = new Map<string, number[]>();
+      for (const r of rows) relTimes.set(r.impl_id, [...(relTimes.get(r.impl_id) ?? []), r.rel_time]);
+      const [best] = implementations
+        .filter(impl => relTimes.get(impl.impl_id)?.length === tasks)
+        .map(impl => {
+          const values = relTimes.get(impl.impl_id)!;
+          return { impl, score: Math.exp(values.reduce((sum, v) => sum + Math.log(Math.max(v, 1)), 0) / tasks) };
+        })
+        .sort((a, b) => a.score - b.score);
+      return best && { ...best, note: `${tasks} tarefas` };
     };
+    return { encode: bestOf('encode'), decode: bestOf('decode'), transcode: bestOf('transcode') };
+  }, [implementations, longResults]);
 
-    return {
-      encode: calcBestForOp('encode') || { lang: 'rust', lib: 'padrão', score: 1.18 },
-      decode: calcBestForOp('decode') || { lang: 'rust', lib: 'padrão', score: 1.32 },
-      transcode: calcBestForOp('transcode') || { lang: 'go', lib: 'padrão', score: 1.55 }
-    };
-  }, [longResults]);
-
-  // Best per Language for logarithmic strip
-  const languages = ['rust', 'go'];
-  const bestByLang = useMemo(() => {
-    return languages.map(lang => {
-      const variants = implementations.filter(i => i.language === lang);
-      variants.sort((a, b) => a.score - b.score);
-      const best = variants[0] || null;
-      return {
-        lang,
-        best,
-        variants
-      };
-    }).filter(item => item.best !== null);
+  const variantsByLang = useMemo(() => {
+    const groups = new Map<string, ImplementationSummary[]>();
+    for (const impl of implementations) groups.set(impl.language, [...(groups.get(impl.language) ?? []), impl]);
+    return [...groups.entries()];
   }, [implementations]);
 
-  // Log scale position: 1x to 8x (0% at 1x, 100% at 8x)
-  const getLogPos = (score: number) => {
-    const minVal = 1.0;
-    const maxVal = 8.0;
-    const val = Math.min(Math.max(score, minVal), maxVal);
-    const pct = ((Math.log2(val) - Math.log2(minVal)) / (Math.log2(maxVal) - Math.log2(minVal))) * 100;
-    return Math.max(2, Math.min(98, pct));
-  };
+  const scale = buildLogScale(implementations);
+  const overall = (impl?: ImplementationSummary) => impl && { impl, score: impl.score, note: 'relativo' };
 
-  const formatScore = (val: number | undefined, fallback: string) => {
-    return typeof val === 'number' ? val.toFixed(2).replace('.', ',') : fallback;
-  };
+  const highlights = [
+    { title: 'LÍDER GERAL', icon: <Trophy className="w-3.5 h-3.5 text-[#F2C14E]" />, best: overall(implementations[0]) },
+    { title: 'SEM FFI (PURO)', icon: <ShieldCheck className="w-3.5 h-3.5 text-[#2E8B3E] dark:text-[#3DD68C]" />, best: overall(implementations.find(i => !isNative(i))) },
+    { title: 'MELHOR ENCODE', icon: <Zap className="w-3.5 h-3.5 text-[#0086A3] dark:text-[#25A3B5]" />, best: bestByOp.encode },
+    { title: 'MELHOR DECODE', icon: <Sparkles className="w-3.5 h-3.5 text-[#6A55D8] dark:text-[#8F7FF0]" />, best: bestByOp.decode },
+    { title: 'TRANSCODE', icon: <Trophy className="w-3.5 h-3.5 text-[#9A7B00] dark:text-[#B38D1E]" />, best: bestByOp.transcode },
+  ];
+
+  const architectures = [
+    {
+      title: 'Zero FFI',
+      text: 'Código puro na própria linguagem, sem bindings nem bibliotecas em C.',
+      impls: implementations.filter(i => !isNative(i)),
+    },
+    {
+      title: 'Bibliotecas nativas',
+      text: 'Codecs prontos em C/C++ (libjpeg-turbo, libwebp, libavif, libjxl).',
+      impls: implementations.filter(isNative),
+    },
+  ].filter(group => group.impls.length > 0);
 
   return (
     <section id="podium" className="mb-10 scroll-mt-28">
@@ -120,248 +82,108 @@ export default function PodiumSection() {
             </h2>
           </div>
           <p className="text-xs text-[var(--arena-text-secondary)] mt-1">
-            Score = média geométrica do tempo relativo à melhor implementação por tarefa. 1,00× = venceu todas.
+            Score = média geométrica do tempo relativo à melhor implementação por tarefa. 1,00× = venceu todas. Quem não cobre todas as tarefas fica depois dos demais.
           </p>
         </div>
 
         <span className="text-[11px] font-mono text-[var(--arena-text-muted)]">
-          Ficha oficial · 34 tarefas avaliadas
+          Ficha oficial · {taskCount} tarefas avaliadas
         </span>
       </div>
 
-      {/* 5 Dynamic Executive Highlight Cards */}
+      {/* Executive Highlight Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-6">
-        
-        {/* Card 1: Geral */}
-        <div className="bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-3 flex flex-col justify-between shadow-xs">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
-              <span>LÍDER GERAL</span>
-              <Trophy className="w-3.5 h-3.5 text-[#F2C14E]" />
+        {highlights.map(({ title, icon, best }) => best && (
+          <div key={title} className="bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-3 flex flex-col justify-between shadow-xs last:col-span-2 sm:last:col-span-1">
+            <div>
+              <div className="flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
+                <span>{title}</span>
+                {icon}
+              </div>
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
+                  {formatScore(best.score)}
+                </span>
+                <span className="text-[10px] text-[var(--arena-text-muted)] font-mono">{best.note}</span>
+              </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
-                {formatScore(rank1.score, '1,23')}×
-              </span>
-              <span className="text-[10px] text-[var(--arena-text-muted)] font-mono">relativo</span>
-            </div>
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-[var(--arena-border)]/60 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--arena-text-primary)] capitalize">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: langColors[rank1.language] }} />
-              {rank1.language}
-            </div>
-            <p className="text-[10px] text-[var(--arena-text-secondary)] truncate font-mono mt-0.5">
-              {rank1.lib} · {rank1.tier}
-            </p>
-          </div>
-        </div>
-
-        {/* Card 2: Sem FFI (Puro) */}
-        <div className="bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-3 flex flex-col justify-between shadow-xs">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
-              <span>SEM FFI (PURO)</span>
-              <ShieldCheck className="w-3.5 h-3.5 text-[#2E8B3E] dark:text-[#3DD68C]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
-                {formatScore(bestPure.score, '1,23')}×
-              </span>
-              <span className="text-[10px] text-[var(--arena-text-muted)] font-mono">relativo</span>
+            <div className="mt-2.5 pt-2 border-t border-[var(--arena-border)]/60 text-xs">
+              <div className="flex items-center gap-1.5 font-semibold text-[var(--arena-text-primary)]">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: languageOf(best.impl.language).color }} />
+                <span className="truncate">{languageOf(best.impl.language).label}</span>
+              </div>
+              <p className="text-[10px] text-[var(--arena-text-secondary)] truncate font-mono mt-0.5">
+                {best.impl.toolchain} · {best.impl.lib}
+              </p>
             </div>
           </div>
-          <div className="mt-2.5 pt-2 border-t border-[var(--arena-border)]/60 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--arena-text-primary)] capitalize">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: langColors[bestPure.language] }} />
-              {bestPure.language}
-            </div>
-            <p className="text-[10px] text-[var(--arena-text-secondary)] truncate font-mono mt-0.5">
-              {bestPure.toolchain} · {bestPure.lib.replace(' · padrão', '')}
-            </p>
-          </div>
-        </div>
-
-        {/* Card 3: Encode */}
-        <div className="bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-3 flex flex-col justify-between shadow-xs">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
-              <span>MELHOR ENCODE</span>
-              <Zap className="w-3.5 h-3.5 text-[#0086A3] dark:text-[#25A3B5]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
-                {formatScore(bestByOp.encode.score, '1,18')}×
-              </span>
-              <span className="text-[10px] text-[var(--arena-text-muted)] font-mono">21 tarefas</span>
-            </div>
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-[var(--arena-border)]/60 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--arena-text-primary)] capitalize">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: langColors[bestByOp.encode.lang] }} />
-              {bestByOp.encode.lang}
-            </div>
-            <p className="text-[10px] text-[var(--arena-text-secondary)] truncate font-mono mt-0.5">
-              {bestByOp.encode.lib}
-            </p>
-          </div>
-        </div>
-
-        {/* Card 4: Decode */}
-        <div className="bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-3 flex flex-col justify-between shadow-xs">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
-              <span>MELHOR DECODE</span>
-              <Sparkles className="w-3.5 h-3.5 text-[#6A55D8] dark:text-[#8F7FF0]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
-                {formatScore(bestByOp.decode.score, '1,32')}×
-              </span>
-              <span className="text-[10px] text-[var(--arena-text-muted)] font-mono">5 tarefas</span>
-            </div>
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-[var(--arena-border)]/60 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--arena-text-primary)] capitalize">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: langColors[bestByOp.decode.lang] }} />
-              {bestByOp.decode.lang}
-            </div>
-            <p className="text-[10px] text-[var(--arena-text-secondary)] truncate font-mono mt-0.5">
-              {bestByOp.decode.lib}
-            </p>
-          </div>
-        </div>
-
-        {/* Card 5: Transcode */}
-        <div className="col-span-2 sm:col-span-1 bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-3 flex flex-col justify-between shadow-xs">
-          <div>
-            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
-              <span>TRANSCODE</span>
-              <Trophy className="w-3.5 h-3.5 text-[#9A7B00] dark:text-[#B38D1E]" />
-            </div>
-            <div className="mt-2 flex items-baseline gap-1.5">
-              <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
-                {formatScore(bestByOp.transcode.score, '1,55')}×
-              </span>
-              <span className="text-[10px] text-[var(--arena-text-muted)] font-mono">4 tarefas</span>
-            </div>
-          </div>
-          <div className="mt-2.5 pt-2 border-t border-[var(--arena-border)]/60 text-xs">
-            <div className="flex items-center gap-1.5 font-semibold text-[var(--arena-text-primary)] capitalize">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: langColors[bestByOp.transcode.lang] }} />
-              {bestByOp.transcode.lang}
-            </div>
-            <p className="text-[10px] text-[var(--arena-text-secondary)] truncate font-mono mt-0.5">
-              {bestByOp.transcode.lib}
-            </p>
-          </div>
-        </div>
-
+        ))}
       </div>
 
-      {/* Main Podium Layout: Left = 3 Podium Cards, Right = Logarithmic Ruler & Purity Cost */}
+      {/* Main Podium Layout: Left = Top 3, Right = Logarithmic Ruler & Architecture */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
-        {/* 2 Podium Cards (5 columns) */}
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3.5">
-          
-          {/* 1º Ouro - Rust */}
-          <div className="relative bg-[var(--arena-surface)] border-2 border-[#F2C14E]/60 dark:border-[#F2C14E]/50 rounded-xl p-4 overflow-hidden shadow-sm flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#F2C14E]" />
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#F2C14E]/20 text-[#D9A326] dark:text-[#F2C14E] border border-[#F2C14E]/40 flex items-center justify-center text-xs font-bold font-mono">
-                    1
-                  </div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--arena-text-primary)]">
-                    Campeão Geral
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#2E8B3E]/15 text-[#2E8B3E] dark:text-[#3DD68C] border border-[#2E8B3E]/30 font-semibold">
-                  zero FFI · seguro
-                </span>
-              </div>
-
-              <div className="mt-3 flex items-baseline justify-between">
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5 content-start">
+          {implementations.slice(0, PLACES.length).map((impl, i) => {
+            const place = PLACES[i];
+            const { color, label } = languageOf(impl.language);
+            return (
+              <div
+                key={impl.impl_id}
+                className={`relative bg-[var(--arena-surface)] rounded-xl p-4 overflow-hidden flex flex-col justify-between ${i === 0 ? 'border-2 shadow-sm' : 'border shadow-xs'}`}
+                style={{ borderColor: `${place.color}80` }}
+              >
+                <div className="absolute top-0 left-0 right-0 h-1" style={{ backgroundColor: place.color }} />
                 <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: langColors[rank1.language] }} />
-                    <span className="text-base font-bold text-[var(--arena-text-primary)] capitalize">
-                      {rank1.language}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div
+                        className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs font-bold font-mono ${place.ink}`}
+                        style={{ backgroundColor: `${place.color}33`, borderColor: `${place.color}66` }}
+                      >
+                        {i + 1}
+                      </div>
+                      <span className="text-xs font-semibold uppercase tracking-wider text-[var(--arena-text-primary)]">
+                        {place.title}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--arena-canvas)] text-[var(--arena-text-secondary)] border border-[var(--arena-border)] font-semibold">
+                      {isNative(impl) ? 'bibliotecas nativas' : 'zero FFI'}
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--arena-text-secondary)] mt-0.5">
-                    {rank1.toolchain} · {rank1.lib}
-                  </p>
-                </div>
 
-                <div className="text-right">
-                  <span className="text-3xl font-extrabold font-mono text-[#F2C14E]">
-                    {formatScore(rank1.score, '1,23')}×
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-3 pt-2.5 border-t border-[var(--arena-border)]/60 text-[11px] font-mono text-[var(--arena-text-secondary)] flex items-center justify-between">
-              <span>{rank1.wins} vitórias em 34 tarefas</span>
-              <span className="text-[var(--arena-text-primary)] font-semibold">{rank1.coverage}/34 tarefas</span>
-            </div>
-          </div>
-
-          {/* 2º Prata - Go */}
-          <div className="relative bg-[var(--arena-surface)] border border-[#C9D1DB]/50 dark:border-[#C9D1DB]/40 rounded-xl p-4 overflow-hidden shadow-xs flex flex-col justify-between">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-[#C9D1DB]/80" />
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-full bg-[#C9D1DB]/20 text-[#5E584D] dark:text-[#C9D1DB] border border-[#C9D1DB]/40 flex items-center justify-center text-xs font-bold font-mono">
-                    2
-                  </div>
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[var(--arena-text-primary)]">
-                    2º Lugar
-                  </span>
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#0086A3]/15 text-[#0086A3] dark:text-[#25A3B5] border border-[#0086A3]/30 font-semibold">
-                  zero FFI · puro
-                </span>
-              </div>
-
-              <div className="mt-3 flex items-baseline justify-between">
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: langColors[rank2.language] }} />
-                    <span className="text-base font-bold text-[var(--arena-text-primary)] capitalize">
-                      {rank2.language}
+                  <div className="mt-3 flex items-baseline justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                        <span className="text-base font-bold text-[var(--arena-text-primary)] truncate">
+                          {label}
+                        </span>
+                      </div>
+                      <p className="text-xs text-[var(--arena-text-secondary)] mt-0.5 truncate">
+                        {impl.toolchain} · {impl.lib}
+                      </p>
+                    </div>
+                    <span className={`font-mono text-[var(--arena-text-primary)] ${i === 0 ? 'text-3xl font-extrabold' : 'text-2xl font-bold'}`}>
+                      {formatScore(impl.score)}
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--arena-text-secondary)] mt-0.5">
-                    {rank2.toolchain} · {rank2.lib}
-                  </p>
                 </div>
 
-                <div className="text-right">
-                  <span className="text-2xl font-bold font-mono text-[var(--arena-text-primary)]">
-                    {formatScore(rank2.score, '3,28')}×
-                  </span>
+                <div className="mt-3 pt-2.5 border-t border-[var(--arena-border)]/60 text-[11px] font-mono text-[var(--arena-text-secondary)] flex items-center justify-between">
+                  <span>{impl.wins} vitórias</span>
+                  <span className="text-[var(--arena-text-primary)] font-semibold">{impl.coverage}/{taskCount} tarefas</span>
                 </div>
               </div>
-            </div>
-
-            <div className="mt-3 pt-2.5 border-t border-[var(--arena-border)]/60 text-[11px] font-mono text-[var(--arena-text-secondary)] flex items-center justify-between">
-              <span>{rank2.wins} vitórias · {summary?.ties} empates</span>
-              <span className="text-[var(--arena-text-primary)] font-semibold">{rank2.coverage}/34 tarefas</span>
-            </div>
-          </div>
-
+            );
+          })}
         </div>
 
-        {/* Right: Logarithmic Ruler & Purity Cost (7 columns) */}
+        {/* Right: Logarithmic Ruler & Architecture (7 columns) */}
         <div className="lg:col-span-7 flex flex-col justify-between bg-[var(--arena-surface)] border border-[var(--arena-border)] rounded-xl p-5 shadow-xs">
           
           <div>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="text-sm font-bold text-[var(--arena-text-primary)]">
                   Melhor por Linguagem na Régua Logarítmica
@@ -370,129 +192,82 @@ export default function PodiumSection() {
                   Marcador principal = melhor variante · pontos menores = outras variantes da linguagem
                 </p>
               </div>
-
-              <div className="flex items-center gap-2 text-[10px] font-mono text-[var(--arena-text-muted)]">
-                <span>Escala logarítmica (1× a 8×)</span>
-              </div>
+              <span className="text-[10px] font-mono text-[var(--arena-text-muted)] shrink-0">
+                1× a {scale.max}× (log)
+              </span>
             </div>
 
-            {/* Language strips */}
-            <div className="space-y-3.5 my-4">
-              {bestByLang.map(({ lang, best, variants }) => {
-                if (!best) return null;
-                const color = langColors[lang];
-                const displayName = langDisplayNames[lang] || lang;
-                const bestPos = getLogPos(best.score);
+            {/* Language strips: a lista rola para o cartão não crescer com o número de linguagens */}
+            <div className="space-y-3.5 my-4 max-h-80 overflow-y-auto pr-2">
+              {variantsByLang.map(([lang, variants]) => {
+                const { color, label } = languageOf(lang);
+                const best = variants[0];
 
                 return (
                   <div key={lang} className="space-y-1">
                     <div className="flex items-center justify-between text-xs font-mono">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: color }} />
-                        <span className="font-semibold text-[var(--arena-text-primary)]">
-                          {displayName}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
+                        <span className="font-semibold text-[var(--arena-text-primary)] truncate">
+                          {label}
                         </span>
-                        <span className="text-[11px] text-[var(--arena-text-secondary)]">
+                        <span className="text-[11px] text-[var(--arena-text-secondary)] shrink-0">
                           (melhor: #{best.rank} · {best.toolchain})
                         </span>
                       </div>
                       <span className="font-bold text-[var(--arena-text-primary)]">
-                        {best.score.toFixed(2).replace('.', ',')}×
+                        {formatScore(best.score)}
                       </span>
                     </div>
 
-                    {/* Scale line with dots */}
-                    <div className="relative w-full h-5 flex items-center bg-[var(--arena-canvas)] rounded-md px-2 border border-[var(--arena-border)]/50">
-                      {/* Grid tick marks at 1x, 2x, 4x, 8x */}
-                      <div className="absolute left-[0%] top-0 bottom-0 w-px bg-[var(--arena-border)]" />
-                      <div className="absolute left-[33.3%] top-0 bottom-0 w-px bg-[var(--arena-border)]" />
-                      <div className="absolute left-[66.6%] top-0 bottom-0 w-px bg-[var(--arena-border)]" />
-                      <div className="absolute left-[100%] top-0 bottom-0 w-px bg-[var(--arena-border)]" />
-
-                      {/* Variant dots */}
-                      {variants.map((v) => {
-                        const isLeader = v.impl_id === best.impl_id;
-                        const pos = getLogPos(v.score);
-                        return (
+                    <div className="w-full h-5 bg-[var(--arena-canvas)] rounded-md px-2 border border-[var(--arena-border)]/50">
+                      <div className="relative w-full h-full flex items-center">
+                        {scale.ticks.map(tick => (
+                          <div key={tick} className="absolute top-0 bottom-0 w-px bg-[var(--arena-border)]" style={{ left: `${scale.position(tick)}%` }} />
+                        ))}
+                        {variants.map(v => (
                           <div
                             key={v.impl_id}
-                            className={`absolute -translate-x-1/2 rounded-full transition-transform hover:scale-125 z-10 cursor-pointer ${
-                              isLeader
-                                ? 'w-3 h-3 ring-2 ring-[var(--arena-canvas)]'
-                                : 'w-2 h-2 opacity-60'
+                            className={`absolute -translate-x-1/2 rounded-full transition-transform hover:scale-125 z-10 ${
+                              v === best ? 'w-3 h-3 ring-2 ring-[var(--arena-canvas)]' : 'w-2 h-2 opacity-60'
                             }`}
-                            style={{
-                              left: `${pos}%`,
-                              backgroundColor: color,
-                            }}
-                            title={`${v.toolchain} (${v.lib}): ${v.score.toFixed(2)}×`}
+                            style={{ left: `${scale.position(v.score)}%`, backgroundColor: color }}
+                            title={`${label} ${v.toolchain} (${v.lib}): ${formatScore(v.score)}`}
                           />
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
                   </div>
                 );
               })}
+            </div>
 
-              {/* Axis labels */}
-              <div className="relative w-full flex items-center justify-between text-[10px] font-mono text-[var(--arena-text-muted)] pt-1 px-1">
-                <span>1,0× (Melhor)</span>
-                <span>2,0×</span>
-                <span>4,0×</span>
-                <span>8,0×</span>
-              </div>
+            {/* Axis labels */}
+            <div className="flex items-center justify-between text-[10px] font-mono text-[var(--arena-text-muted)] px-1 pr-3">
+              {scale.ticks.map(tick => <span key={tick}>{tick}×</span>)}
             </div>
           </div>
 
-          {/* Linha da Arquitetura Zero FFI */}
-          <div className="mt-4 pt-4 border-t border-[var(--arena-border)] bg-[var(--arena-canvas)] p-3.5 rounded-lg border">
-            <div className="flex items-center gap-2 mb-2">
-              <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#2E8B3E]/15 dark:bg-[#3DD68C]/20 text-[#2E8B3E] dark:text-[#3DD68C] border border-[#2E8B3E]/30 dark:border-[#3DD68C]/30">
-                ARQUITETURA
-              </span>
-              <h4 className="text-xs font-bold text-[var(--arena-text-primary)]">
-                Arquitetura Zero FFI: Segurança e Confiabilidade no Núcleo
-              </h4>
-            </div>
-
+          {/* Puro × nativo */}
+          <div className="mt-4 bg-[var(--arena-canvas)] p-3.5 rounded-lg border border-[var(--arena-border)]">
+            <h4 className="text-xs font-bold text-[var(--arena-text-primary)]">
+              Arquitetura: código puro e bibliotecas nativas
+            </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mt-2.5">
-              
-              {/* Rust Architecture */}
-              <div className="p-2.5 rounded-md bg-[var(--arena-surface)] border border-[var(--arena-border)] flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="font-semibold text-[#C9501C] dark:text-[#E0703A]">Rust (Memória Segura)</span>
-                    <span className="text-[#2E8B3E] dark:text-[#3DD68C] font-bold">{summary?.rust_wins} vitórias ({summary?.rust_win_percentage.toFixed(1).replace('.', ',')}%)</span>
+              {architectures.map(({ title, text, impls }) => (
+                <div key={title} className="p-2.5 rounded-md bg-[var(--arena-surface)] border border-[var(--arena-border)]">
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                    <span className="font-semibold text-[var(--arena-text-primary)]">{title}</span>
+                    <span className="text-[var(--arena-text-secondary)] truncate">
+                      melhor: {languageOf(impls[0].language).label} · {formatScore(impls[0].score)}
+                    </span>
                   </div>
-                  <div className="mt-1.5 flex items-center gap-2 text-xs font-mono">
-                    <span className="text-[var(--arena-text-secondary)]">Score: {formatScore(scoreOf('rust'), '–')}×</span>
-                    <span className="text-[var(--arena-text-muted)]">·</span>
-                    <span className="text-[var(--arena-text-primary)] font-bold">Zero segfaults</span>
-                  </div>
+                  <p className="mt-1.5 text-[11px] font-mono text-[var(--arena-text-secondary)] line-clamp-2">
+                    {[...new Set(impls.map(i => languageOf(i.language).label))].join(', ')}
+                  </p>
+                  <p className="text-[10px] text-[var(--arena-text-muted)] mt-2 leading-relaxed">{text}</p>
                 </div>
-                <p className="text-[10px] text-[var(--arena-text-muted)] mt-2 leading-relaxed">
-                  Implementação 100% Rust segura sem bindings em C. Alto throughput sem risco de corrupção de memória.
-                </p>
-              </div>
-
-              {/* Go Architecture */}
-              <div className="p-2.5 rounded-md bg-[var(--arena-surface)] border border-[var(--arena-border)] flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="font-semibold text-[#0086A3] dark:text-[#25A3B5]">Go (CGO_ENABLED=0)</span>
-                    <span className="text-[#0086A3] dark:text-[#25A3B5] font-bold">{summary?.go_wins} vitórias + {summary?.ties} empates</span>
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2 text-xs font-mono">
-                    <span className="text-[var(--arena-text-secondary)]">Score: {formatScore(scoreOf('go'), '–')}×</span>
-                    <span className="text-[var(--arena-text-muted)]">·</span>
-                    <span className="text-[var(--arena-text-primary)] font-bold">Binário estático</span>
-                  </div>
-                </div>
-                <p className="text-[10px] text-[var(--arena-text-muted)] mt-2 leading-relaxed">
-                  Zero chamadas FFI ou overhead de troca de stack cgo. Portabilidade total com vitórias em AVIF/JXL e transcode.
-                </p>
-              </div>
-
+              ))}
             </div>
           </div>
 

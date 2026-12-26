@@ -4,10 +4,8 @@ import React, { useRef, useEffect, useState } from 'react';
 import { Search, RotateCcw, ChevronDown, Check, Shield, Layers, SlidersHorizontal, X } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
-const langConfig: Record<string, { label: string; color: string; count: number }> = {
-  rust: { label: 'Rust', color: 'var(--lang-rust)', count: 1 },
-  go: { label: 'Go', color: 'var(--lang-go)', count: 1 },
-};
+// O resto fica no popover, que tem busca: a barra é fixa no topo e não pode crescer com a arena.
+const MAX_PILLS = 6;
 
 export default function FilterToolbar() {
   const { 
@@ -18,8 +16,17 @@ export default function FilterToolbar() {
     resetFilters, 
     filteredResults, 
     activeSql,
-    queryLatencyMs 
+    queryLatencyMs,
+    languages,
+    implementations
   } = useData();
+
+  const languageOptions = languages.map(lang => ({
+    ...lang,
+    count: implementations.filter(i => i.language === lang.id).length,
+  }));
+  const hiddenPills = languageOptions.length - MAX_PILLS;
+  const onlyPure = filters.purity === 'pure';
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -109,7 +116,7 @@ export default function FilterToolbar() {
 
         </div>
 
-        {/* Linha 2: Pílulas de Linguagens (Go e Rust com "somente" no hover) e Arquitetura Zero FFI */}
+        {/* Linha 2: Pílulas de Linguagens (com "somente" no hover) e filtro Zero FFI */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-[var(--arena-border)]/60">
           
           {/* Language Pills + Popover trigger */}
@@ -171,9 +178,10 @@ export default function FilterToolbar() {
 
                 {/* Checkboxes List with 'somente' action */}
                 <div className="space-y-1 max-h-48 overflow-y-auto my-2 pr-1">
-                  {Object.entries(langConfig)
-                    .filter(([_, info]) => info.label.toLowerCase().includes(langSearch.toLowerCase()))
-                    .map(([langKey, info]) => {
+                  {languageOptions
+                    .filter(info => info.label.toLowerCase().includes(langSearch.toLowerCase()))
+                    .map(info => {
+                      const langKey = info.id;
                       const isChecked = filters.selectedLanguages.length === 0 || filters.selectedLanguages.includes(langKey);
                       return (
                         <div key={langKey} className="group/item flex items-center justify-between p-1.5 rounded-lg hover:bg-[var(--arena-canvas)] transition-colors">
@@ -223,7 +231,8 @@ export default function FilterToolbar() {
 
             {/* Desktop Quick Pills */}
             <div className="hidden sm:flex items-center gap-1.5">
-              {Object.entries(langConfig).map(([langKey, info]) => {
+              {languageOptions.slice(0, MAX_PILLS).map(info => {
+                const langKey = info.id;
                 const isSelected = filters.selectedLanguages.length === 0 || filters.selectedLanguages.includes(langKey);
                 const isExclusivelySelected = filters.selectedLanguages.length === 1 && filters.selectedLanguages[0] === langKey;
 
@@ -266,15 +275,29 @@ export default function FilterToolbar() {
                   </div>
                 );
               })}
+              {hiddenPills > 0 && (
+                <button
+                  onClick={() => setIsLangPopoverOpen(true)}
+                  className="px-2 h-7 rounded-md border border-[var(--arena-border)] text-xs font-mono text-[var(--arena-text-secondary)] hover:text-[var(--arena-text-primary)] cursor-pointer"
+                >
+                  +{hiddenPills}
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Arquitetura Zero FFI Badge */}
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--arena-canvas)] border border-[var(--arena-border)] text-xs font-mono text-[var(--arena-text-secondary)]">
+          <button
+            onClick={() => updateFilter('purity', onlyPure ? 'all' : 'pure')}
+            aria-pressed={onlyPure}
+            title="Mostrar só implementações sem bibliotecas nativas"
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--arena-canvas)] border text-xs font-mono text-[var(--arena-text-secondary)] cursor-pointer ${
+              onlyPure ? 'border-[#2E8B3E] dark:border-[#3DD68C]' : 'border-[var(--arena-border)]'
+            }`}
+          >
             <Shield className="w-3.5 h-3.5 text-[#2E8B3E] dark:text-[#3DD68C]" />
-            <span className="font-medium text-[var(--arena-text-primary)]">Zero FFI</span>
-            <span className="hidden md:inline text-[11px] text-[var(--arena-text-muted)]">· sem CGO / binários C</span>
-          </div>
+            <span className="font-medium text-[var(--arena-text-primary)]">Só zero FFI</span>
+            <span className="hidden md:inline text-[11px] text-[var(--arena-text-muted)]">· {onlyPure ? 'ativo' : 'sem bibliotecas C'}</span>
+          </button>
 
         </div>
 
@@ -437,9 +460,10 @@ export default function FilterToolbar() {
 
               {/* Options list */}
               <div className="space-y-1.5 max-h-60 overflow-y-auto my-2 pr-1">
-                {Object.entries(langConfig)
-                  .filter(([_, info]) => info.label.toLowerCase().includes(langSearch.toLowerCase()))
-                  .map(([langKey, info]) => {
+                {languageOptions
+                  .filter(info => info.label.toLowerCase().includes(langSearch.toLowerCase()))
+                  .map(info => {
+                      const langKey = info.id;
                     const isChecked = filters.selectedLanguages.length === 0 || filters.selectedLanguages.includes(langKey);
                     return (
                       <div key={langKey} className="flex items-center justify-between p-2 rounded-lg bg-[var(--arena-canvas)] border border-[var(--arena-border)]">
@@ -474,7 +498,7 @@ export default function FilterToolbar() {
                   onClick={() => updateFilter('selectedLanguages', [])}
                   className="py-2 text-xs font-mono font-medium rounded-lg bg-[var(--arena-canvas)] border border-[var(--arena-border)] text-[var(--arena-text-primary)] cursor-pointer"
                 >
-                  Todas (2)
+                  Todas ({languages.length})
                 </button>
                 <button
                   onClick={() => setIsLangPopoverOpen(false)}

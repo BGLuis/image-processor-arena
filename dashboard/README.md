@@ -40,9 +40,8 @@ Abra [http://localhost:3000](http://localhost:3000) no seu navegador para explor
 ## 📊 Recursos do Dashboard
 
 1. **Pódio Geral & KPIs**:
-   - Razão geométrica global (Rust 2.67x mais rápido).
-   - Placar de vitórias e empates estatísticos com intervalos p25-p75.
-   - Throughput médio por motor em Megapixels por segundo (MP/s).
+   - Três melhores implementações entre todas as linguagens e a melhor sem bibliotecas nativas.
+   - Vitórias por tarefa, com empate estatístico pelos intervalos p25-p75.
 2. **Filtros Dinâmicos Reativos**:
    - Por Operação (`analyze`, `encode`, `decode`, `transcode`).
    - Por Formato (`png`, `jpeg`, `webp`, `avif`, `jxl`, `pam`).
@@ -71,6 +70,13 @@ O CI atualiza `results/` e `dashboard/public/data/` a cada mudança de código n
 # Na raiz do repositório
 python3 scripts/prepare_dashboard_data.py
 ```
+
+### Linguagens novas
+
+O site não tem lista de linguagens: ele mostra todos os engines presentes em `results/benchmark_results.json`. Depois de integrar o engine ao harness (`ENGINE_LABELS` e `EXTRA_ENGINES` em `harness/benchmark_arena.py`), só falta:
+
+- Acrescentar o nome **no fim** de `ENGINE_LABELS`: a posição define a cor. As 8 primeiras têm cor própria e as demais usam uma cor neutra.
+- Opcionalmente, informar a versão em `toolchains()`, em `scripts/prepare_dashboard_data.py`.
 
 ---
 

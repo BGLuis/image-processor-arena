@@ -14,8 +14,6 @@
   --color-arena-text-secondary: var(--arena-text-secondary);
   --color-arena-text-muted: var(--arena-text-muted);
 
-  --color-lang-go: var(--lang-go);
-  --color-lang-rust: var(--lang-rust);
 }
 
 :root {
@@ -29,8 +27,15 @@
   --arena-text-secondary: #5E584D;
   --arena-text-muted: #8A8275;
 
-  --lang-rust: #C9501C;
-  --lang-go: #0086A3;
+  /* Ordem validada para daltonismo e contraste nos dois temas: não reordenar nem intercalar. */
+  --lang-1: #0086A3;
+  --lang-2: #C9501C;
+  --lang-3: #2A6FD0;
+  --lang-4: #A87400;
+  --lang-5: #CF4F8C;
+  --lang-6: #007A12;
+  --lang-7: #5B45C9;
+  --lang-8: #CF3335;
 
   --heat-indigo-1: #312E81;
   --heat-indigo-2: #4338CA;
@@ -50,8 +55,14 @@
   --arena-text-secondary: #A6A095;
   --arena-text-muted: #756F63;
 
-  --lang-rust: #E0703A;
-  --lang-go: #25A3B5;
+  --lang-1: #25A3B5;
+  --lang-2: #E0703A;
+  --lang-3: #3987E5;
+  --lang-4: #C98500;
+  --lang-5: #D55181;
+  --lang-6: #008300;
+  --lang-7: #9085E9;
+  --lang-8: #E66767;
 
   --heat-indigo-1: #6366F1;
   --heat-indigo-2: #4F46E5;

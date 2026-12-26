@@ -3,17 +3,8 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Check, AlertTriangle, Info, ShieldCheck } from 'lucide-react';
 import { useData } from '../context/DataContext';
+import { buildLogScale } from '../lib/logScale';
 import type { ImplementationSummary } from '../types';
-
-const langColors: Record<string, string> = {
-  go: 'var(--lang-go)',
-  rust: 'var(--lang-rust)',
-};
-
-const langDisplayNames: Record<string, string> = {
-  rust: 'Rust',
-  go: 'Go',
-};
 
 export default function LeaderboardTable() {
   const { 
@@ -22,7 +13,9 @@ export default function LeaderboardTable() {
     duelImplA, 
     duelImplB, 
     toggleDuelSelection,
-    metadata
+    metadata,
+    languageOf,
+    taskCount
   } = useData();
 
   // Collapsed groups state
@@ -52,8 +45,8 @@ export default function LeaderboardTable() {
     return true;
   });
 
-  // Group by language order: Rust, Go
-  const langOrder = ['rust', 'go'];
+  // Grupos na ordem do ranking
+  const langOrder = [...new Set(filteredImpls.map(i => i.language))];
   const grouped = langOrder.map(lang => {
     const items = filteredImpls.filter(i => i.language === lang);
     return {
@@ -93,24 +86,23 @@ export default function LeaderboardTable() {
     );
   };
 
-  const getLogPos = (v: number) => {
-    const minVal = 1.0;
-    const maxVal = 8.0;
-    const clamped = Math.max(minVal, Math.min(maxVal, v));
-    return ((Math.log2(clamped) - Math.log2(minVal)) / (Math.log2(maxVal) - Math.log2(minVal))) * 100;
+  const scale = buildLogScale(implementations);
+  const slotLabel = (implId: string) => {
+    const impl = implementations.find(i => i.impl_id === implId);
+    return impl ? languageOf(impl.language).label : '–';
   };
 
   const renderRow = (item: ImplementationSummary) => {
     const isSelectedA = item.impl_id === duelImplA;
     const isSelectedB = item.impl_id === duelImplB;
     const isSelected = isSelectedA || isSelectedB;
-    const color = langColors[item.language] || 'var(--lang-rust)';
+    const { color, label } = languageOf(item.language);
 
     const p25Val = item.p25 ?? item.score;
     const p75Val = item.p75 ?? item.score;
-    const pos25 = getLogPos(p25Val);
-    const pos75 = getLogPos(p75Val);
-    const posScore = getLogPos(item.score);
+    const pos25 = scale.position(p25Val);
+    const pos75 = scale.position(p75Val);
+    const posScore = scale.position(item.score);
 
     return (
       <tr 
@@ -170,8 +162,8 @@ export default function LeaderboardTable() {
               className="w-2 h-2 rounded-full shrink-0" 
               style={{ backgroundColor: color }} 
             />
-            <span className="font-semibold text-[var(--arena-text-primary)] capitalize">
-              {item.language}
+            <span className="font-semibold text-[var(--arena-text-primary)]">
+              {label}
             </span>
             <span className="text-[var(--arena-text-secondary)] text-[11px] truncate">
               {item.toolchain} · {item.lib}
@@ -183,7 +175,7 @@ export default function LeaderboardTable() {
         <td className="py-2.5 px-3 w-28">
           {item.tier === 'hybrid' ? (
             <span className="inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#9A7B00]/15 text-[#9A7B00] dark:text-[#F5A524] border border-[#9A7B00]/30 font-semibold">
-              hybrid · FFI
+              hybrid · nativo
             </span>
           ) : item.tier === 'accelerated' ? (
             <span className="inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-[var(--arena-canvas)] border border-[var(--arena-border)] text-[var(--arena-text-secondary)]">
@@ -206,11 +198,10 @@ export default function LeaderboardTable() {
               className="relative flex-1 h-5 bg-[var(--arena-canvas)] rounded-md border border-[var(--arena-border)]/60 flex items-center overflow-hidden"
               title={`Score: ${item.score.toFixed(2)}× · Intervalo p25-p75: [${p25Val.toFixed(2)}×, ${p75Val.toFixed(2)}×]`}
             >
-              {/* Reference scale tick marks at 1x, 2x, 4x, 8x */}
-              <div className="absolute left-[0%] top-0 bottom-0 w-px bg-[var(--arena-border)]" />
-              <div className="absolute left-[33.3%] top-0 bottom-0 w-px bg-[var(--arena-border)]/40" />
-              <div className="absolute left-[66.7%] top-0 bottom-0 w-px bg-[var(--arena-border)]/40" />
-              <div className="absolute left-[100%] top-0 bottom-0 w-px bg-[var(--arena-border)]" />
+              {/* Reference scale tick marks */}
+              {scale.ticks.map(tick => (
+                <div key={tick} className="absolute top-0 bottom-0 w-px bg-[var(--arena-border)]/60" style={{ left: `${scale.position(tick)}%` }} />
+              ))}
 
               {/* Shaded span [p25, p75] */}
               <div 
@@ -264,11 +255,11 @@ export default function LeaderboardTable() {
 
         {/* Cobertura */}
         <td className="py-2.5 pl-3 pr-4 text-right font-mono text-[var(--arena-text-secondary)] w-24">
-          {item.coverage === 34 ? (
-            <span>34/34</span>
+          {item.coverage === taskCount ? (
+            <span>{item.coverage}/{taskCount}</span>
           ) : (
             <span className="text-[#9A7B00] dark:text-[#F5A524] flex items-center justify-end gap-1 font-semibold">
-              {item.coverage}/34 <AlertTriangle className="w-3 h-3 text-[#9A7B00] dark:text-[#F5A524]" />
+              {item.coverage}/{taskCount} <AlertTriangle className="w-3 h-3 text-[#9A7B00] dark:text-[#F5A524]" />
             </span>
           )}
         </td>
@@ -288,7 +279,7 @@ export default function LeaderboardTable() {
           </span>
         </div>
         <span className="hidden sm:inline font-mono text-[11px] text-[var(--arena-text-muted)] shrink-0">
-          Slots ativos: A (Rust) · B (Go)
+          Slots ativos: A ({slotLabel(duelImplA)}) · B ({slotLabel(duelImplB)})
         </span>
       </div>
 
@@ -328,7 +319,7 @@ export default function LeaderboardTable() {
                 <th className="py-2 px-2 w-10">#</th>
                 <th className="py-2 px-3">Implementação</th>
                 <th className="py-2 px-3 w-28">Tier</th>
-                <th className="py-2 px-3 min-w-[220px]">Score [p25, p75] log (1× a 8×) ↑</th>
+                <th className="py-2 px-3 min-w-[220px]">Score [p25, p75] log (1× a {scale.max}×) ↑</th>
                 <th className="py-2 px-3 text-right w-20">Vitórias</th>
                 <th className="py-2 px-3 text-right w-20">Pódios</th>
                 <th className="py-2 pl-3 pr-4 text-right w-24">Cobertura</th>
@@ -339,8 +330,9 @@ export default function LeaderboardTable() {
               {filters.groupByLanguage ? (
                 grouped.map(group => {
                   const isCollapsed = !!collapsedGroups[group.lang];
-                  const color = langColors[group.lang] || 'var(--lang-rust)';
-                  const displayName = langDisplayNames[group.lang] || group.lang;
+                  const { color, label: displayName } = languageOf(group.lang);
+
+                  if (group.count === 1) return renderRow(group.items[0]);
 
                   return (
                     <React.Fragment key={group.lang}>

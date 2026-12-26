@@ -14,11 +14,63 @@ import re
 import sys
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(REPO_ROOT, "harness"))
+
+import benchmark_arena as bench  # noqa: E402
 
 
-def toolchain_version(path, pattern):
+def read_version(path, pattern):
     with open(os.path.join(REPO_ROOT, path), encoding="utf-8") as f:
         return re.search(pattern, f.read(), re.MULTILINE).group(1)
+
+
+def toolchains(environment):
+    """Versão exibida por linguagem; as que não estiverem aqui aparecem como "–"."""
+    return {
+        "go": read_version("go/go.mod", r"^go (\S+)"),
+        "rust": read_version("rust-toolchain.toml", r'^channel = "([^"]+)"'),
+        "cpp": "C++" + read_version("cpp/Makefile", r"-std=c\+\+(\S+)"),
+        "python": environment.get("python", "–"),
+    }
+
+
+def long_rows(raw_results, engines, versions):
+    """Uma linha por tarefa e engine; `winner` é o engine mais rápido entre todos, ou "empate"."""
+    rows = []
+    for task_id, r in enumerate(raw_results, start=1):
+        measured = [e for e in engines if e in r and bench.was_measured(r[e])]
+        if not measured:
+            continue
+        medians = {e: r[e][r["metric"]]["median"] for e in measured}
+        best = min(medians.values())
+        winner = bench.fastest_engine(r, measured) or "empate"
+        for engine in measured:
+            data = r[engine]
+            times = data[r["metric"]]
+            tier = "hybrid" if engine in bench.EXTRA_ENGINES else "accelerated"
+            psnr = (data.get("quality") or {}).get("psnr_db")
+            rows.append({
+                "task_id": task_id,
+                "task": r["task"],
+                "op": r["op"],
+                "format": r["format"],
+                "mode": r["mode"],
+                "image": r["image"],
+                "mp": r["mp"],
+                "language": engine,
+                "tier": tier,
+                "toolchain": versions.get(engine, "–"),
+                "lib": "padrão",
+                "impl_id": f"{engine}:{tier}:stable:padrao",
+                "codec_median_ms": round(times["median"], 3),
+                "p25": round(times["p25"], 3),
+                "p75": round(times["p75"], 3),
+                "bytes": data.get("out_bytes") or 0,
+                "psnr_db": round(psnr, 2) if isinstance(psnr, (int, float)) else None,
+                "rel_time": round(medians[engine] / best, 2) if best > 0 else 1.0,
+                "winner": winner,
+            })
+    return rows
 
 
 def prepare_data(results_file="results/benchmark_results.json", output_dir="dashboard/public/data"):
@@ -36,8 +88,7 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
     raw_results = data.get("results", [])
     equal_quality = data.get("equal_quality", [])
 
-    go_version = toolchain_version("go/go.mod", r"^go (\S+)")
-    rust_version = toolchain_version("rust-toolchain.toml", r'^channel = "([^"]+)"')
+    engines = [e for e in bench.ENGINE_LABELS if any(e in r for r in raw_results)]
 
     flat_results = []
     for idx, r in enumerate(raw_results):
@@ -102,89 +153,8 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
         }
         flat_results.append(flat_item)
 
-    # 1. Gerar results.json (formato longo com 68 registros: 34 Rust acelerado + 34 Go acelerado padrão)
-    long_results = []
-    for idx, r in enumerate(raw_results):
-        task_id = idx + 1
-        task = r.get("task", "")
-        op = r.get("op", "")
-        fmt = r.get("format", "")
-        mode = r.get("mode", "")
-        img = r.get("image", "")
-        mp = r.get("mp", 0.0)
-        winner = r.get("winner", "")
-
-        go_data = r.get("go", {}) or {}
-        rust_data = r.get("rust", {}) or {}
-
-        go_codec = go_data.get("codec_ms", {}) or {}
-        rust_codec = rust_data.get("codec_ms", {}) or {}
-
-        go_median = go_codec.get("median") or 0.0
-        rust_median = rust_codec.get("median") or 0.0
-
-        min_median = min(go_median, rust_median) if (go_median > 0 and rust_median > 0) else 1.0
-
-        rust_rel = round(rust_median / min_median, 2) if min_median > 0 else 1.0
-        go_rel = round(go_median / min_median, 2) if min_median > 0 else 1.0
-
-        rust_quality = rust_data.get("quality", {}) or {}
-        go_quality = go_data.get("quality", {}) or {}
-
-        rust_psnr = rust_quality.get("psnr_db")
-        go_psnr = go_quality.get("psnr_db")
-
-        rust_p25 = rust_codec.get("p25")
-        rust_p75 = rust_codec.get("p75")
-        go_p25 = go_codec.get("p25")
-        go_p75 = go_codec.get("p75")
-
-        rust_row = {
-            "task_id": task_id,
-            "task": task,
-            "op": op,
-            "format": fmt,
-            "mode": mode,
-            "image": img,
-            "mp": mp,
-            "language": "rust",
-            "tier": "accelerated",
-            "toolchain": rust_version,
-            "lib": "padrão",
-            "impl_id": "rust:accelerated:stable:padrao",
-            "codec_median_ms": round(rust_median, 3) if rust_median else 0.0,
-            "p25": round(rust_p25, 3) if isinstance(rust_p25, (int, float)) else round(rust_median, 3),
-            "p75": round(rust_p75, 3) if isinstance(rust_p75, (int, float)) else round(rust_median, 3),
-            "bytes": rust_data.get("out_bytes") or 0,
-            "psnr_db": round(rust_psnr, 2) if isinstance(rust_psnr, (int, float)) else None,
-            "rel_time": rust_rel,
-            "winner": winner
-        }
-
-        go_row = {
-            "task_id": task_id,
-            "task": task,
-            "op": op,
-            "format": fmt,
-            "mode": mode,
-            "image": img,
-            "mp": mp,
-            "language": "go",
-            "tier": "accelerated",
-            "toolchain": go_version,
-            "lib": "padrão",
-            "impl_id": "go:accelerated:stable:padrao",
-            "codec_median_ms": round(go_median, 3) if go_median else 0.0,
-            "p25": round(go_p25, 3) if isinstance(go_p25, (int, float)) else round(go_median, 3),
-            "p75": round(go_p75, 3) if isinstance(go_p75, (int, float)) else round(go_median, 3),
-            "bytes": go_data.get("out_bytes") or 0,
-            "psnr_db": round(go_psnr, 2) if isinstance(go_psnr, (int, float)) else None,
-            "rel_time": go_rel,
-            "winner": winner
-        }
-
-        long_results.append(rust_row)
-        long_results.append(go_row)
+    # 1. Gerar results.json (formato longo: uma linha por tarefa e engine)
+    long_results = long_rows(raw_results, engines, toolchains(metadata.get("environment", {})))
 
     long_results_path = os.path.join(output_dir, "results.json")
     with open(long_results_path, "w", encoding="utf-8") as f:
@@ -230,6 +200,8 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
             "ties_percentage": round((ties / total_tasks) * 100, 1) if total_tasks else 0,
             "global_geomean": global_geomean,  # tempo do Go ÷ tempo do Rust
         },
+        # A posição na lista define a cor da linguagem no site: linguagem nova entra no fim.
+        "languages": [{"id": e, "label": bench.ENGINE_LABELS[e]} for e in engines],
         "filters_options": {
             "formats": formats,
             "ops": ops,
