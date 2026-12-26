@@ -21,7 +21,8 @@ export default function LeaderboardTable() {
     filters, 
     duelImplA, 
     duelImplB, 
-    toggleDuelSelection 
+    toggleDuelSelection,
+    metadata
   } = useData();
 
   // Collapsed groups state
@@ -283,7 +284,7 @@ export default function LeaderboardTable() {
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-[#2E8B3E] dark:text-[#3DD68C] shrink-0" />
           <span>
-            <strong className="text-[var(--arena-text-primary)]">Dados 100% Reais e Auditados</strong> · Medições em ambiente Intel Xeon @ 2.10GHz (4 vCPUs, Linux x86_64) · Clique em qualquer linha para alimentar os slots <strong>A</strong> e <strong>B</strong> do Duelo.
+            <strong className="text-[var(--arena-text-primary)]">Dados 100% Reais e Auditados</strong> · Medições em ambiente {metadata?.environment.cpu} ({metadata?.environment.cpu_count} vCPUs) · Clique em qualquer linha para alimentar os slots <strong>A</strong> e <strong>B</strong> do Duelo.
           </span>
         </div>
         <span className="hidden sm:inline font-mono text-[11px] text-[var(--arena-text-muted)] shrink-0">

@@ -146,7 +146,7 @@ export interface MetadataInfo {
     rust_win_percentage: number;
     go_win_percentage: number;
     ties_percentage: number;
-    global_geomean: number;
+    global_geomean: number | null;
   };
   filters_options: {
     formats: string[];
@@ -162,5 +162,6 @@ export interface MetadataInfo {
     reference_decoder?: string;
   };
   collected_at: string;
+  iterations: number;
   mode: string;
 }

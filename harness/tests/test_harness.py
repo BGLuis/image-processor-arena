@@ -6,6 +6,7 @@ no CI ele é instalado a partir de harness/requirements.txt."""
 import json
 import os
 import stat
+import subprocess
 import sys
 import tempfile
 import textwrap
@@ -21,6 +22,7 @@ import benchmark_arena as bench  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 CORPUS = os.path.join(HARNESS, "fixtures", "corpus")
+PREPARE_DASHBOARD = os.path.join(HARNESS, "..", "scripts", "prepare_dashboard_data.py")
 HAS_PILLOW = quality.Image is not None
 
 
@@ -597,6 +599,23 @@ class TierAndMultiImplTests(unittest.TestCase):
                 score = quality.validate_resize(DummyImage(), DummyImage(), 50, 50, "lanczos3", min_psnr=30.0)
                 self.assertEqual(score, 35.0)
                 mock_psnr.assert_called_once()
+
+
+
+class DashboardDataTests(unittest.TestCase):
+    def test_summary_comes_from_the_results(self):
+        results = [
+            {"go": {"codec_ms": stats(go_ms)}, "rust": {"codec_ms": stats(rust_ms)}}
+            for go_ms, rust_ms in ((80.0, 10.0), (10.0, 20.0))
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "benchmark_results.json")
+            with open(src, "w") as f:
+                json.dump({"metadata": {"iterations": 7}, "results": results}, f)
+            subprocess.run([sys.executable, PREPARE_DASHBOARD, src, d + "/out"], check=True, stdout=subprocess.DEVNULL)
+            metadata = json.loads(read_bytes(d + "/out/metadata.json"))
+        self.assertEqual(metadata["summary"]["global_geomean"], 2.0)
+        self.assertEqual(metadata["iterations"], 7)
 
 
 if __name__ == "__main__":
