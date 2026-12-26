@@ -485,6 +485,32 @@ mod tests {
         assert_eq!(decoded_png.height, 32);
     }
 
+    #[cfg(feature = "hybrid")]
+    #[test]
+    fn test_hybrid_webp_lossless_keeps_transparent_colors() {
+        let data = (0..32 * 32u32)
+            .flat_map(|i| {
+                [
+                    i as u8,
+                    (i / 4) as u8,
+                    128,
+                    if i % 2 == 0 { 0 } else { 255 },
+                ]
+            })
+            .collect();
+        let pam = PamImage::new_rgba(32, 32, data).unwrap();
+        let params = EncodeParams {
+            format: ImageFormat::Webp,
+            mode: CodecMode::Lossless,
+            quality: 75,
+            effort: 4,
+            implementation: Some("hybrid".into()),
+        };
+        let bytes = encode(&pam, &params).unwrap();
+        let decoded = decode_with_impl(&bytes, ImageFormat::Webp, Some("hybrid")).unwrap();
+        assert_eq!(decoded.data, pam.data);
+    }
+
     // zenrav1e nunca entra no modo lossless do AV1, então o modo é recusado em vez de
     // gerar um arquivo com perdas rotulado como lossless.
     #[test]

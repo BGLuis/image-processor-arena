@@ -63,8 +63,99 @@ pub mod ffi {
         ) -> c_int;
     }
 
+    /// `WebPConfig` de webp/encode.h (ABI 0x02xx).
+    #[repr(C)]
+    pub struct WebPConfig {
+        pub lossless: c_int,
+        pub quality: f32,
+        pub method: c_int,
+        pub image_hint: c_int,
+        pub target_size: c_int,
+        pub target_psnr: f32,
+        pub segments: c_int,
+        pub sns_strength: c_int,
+        pub filter_strength: c_int,
+        pub filter_sharpness: c_int,
+        pub filter_type: c_int,
+        pub autofilter: c_int,
+        pub alpha_compression: c_int,
+        pub alpha_filtering: c_int,
+        pub alpha_quality: c_int,
+        pub pass: c_int,
+        pub show_compressed: c_int,
+        pub preprocessing: c_int,
+        pub partitions: c_int,
+        pub partition_limit: c_int,
+        pub emulate_jpeg_size: c_int,
+        pub thread_level: c_int,
+        pub low_memory: c_int,
+        pub near_lossless: c_int,
+        pub exact: c_int,
+        pub use_delta_palette: c_int,
+        pub use_sharp_yuv: c_int,
+        pub qmin: c_int,
+        pub qmax: c_int,
+    }
+
+    pub type WebPWriterFunction = unsafe extern "C" fn(
+        data: *const u8,
+        data_size: size_t,
+        picture: *const WebPPicture,
+    ) -> c_int;
+
+    /// `WebPPicture` de webp/encode.h (ABI 0x02xx).
+    #[repr(C)]
+    pub struct WebPPicture {
+        pub use_argb: c_int,
+        pub colorspace: c_int,
+        pub width: c_int,
+        pub height: c_int,
+        pub y: *mut u8,
+        pub u: *mut u8,
+        pub v: *mut u8,
+        pub y_stride: c_int,
+        pub uv_stride: c_int,
+        pub a: *mut u8,
+        pub a_stride: c_int,
+        pub pad1: [u32; 2],
+        pub argb: *mut u32,
+        pub argb_stride: c_int,
+        pub pad2: [u32; 3],
+        pub writer: Option<WebPWriterFunction>,
+        pub custom_ptr: *mut c_void,
+        pub extra_info_type: c_int,
+        pub extra_info: *mut u8,
+        pub stats: *mut c_void,
+        pub error_code: c_int,
+        pub progress_hook: *mut c_void,
+        pub user_data: *mut c_void,
+        pub pad3: [u32; 3],
+        pub pad4: *mut u8,
+        pub pad5: *mut u8,
+        pub pad6: [u32; 8],
+        pub memory_: *mut c_void,
+        pub memory_argb_: *mut c_void,
+        pub pad7: [*mut c_void; 2],
+    }
+
+    pub const WEBP_ENCODER_ABI_VERSION: c_int = 0x020f;
+
     #[link(name = "webp")]
     extern "C" {
+        pub fn WebPConfigInitInternal(
+            config: *mut WebPConfig,
+            preset: c_int,
+            quality: f32,
+            abi_version: c_int,
+        ) -> c_int;
+        pub fn WebPPictureInitInternal(picture: *mut WebPPicture, abi_version: c_int) -> c_int;
+        pub fn WebPPictureImportRGBA(
+            picture: *mut WebPPicture,
+            rgba: *const u8,
+            stride: c_int,
+        ) -> c_int;
+        pub fn WebPEncode(config: *const WebPConfig, picture: *mut WebPPicture) -> c_int;
+        pub fn WebPPictureFree(picture: *mut WebPPicture);
         pub fn WebPEncodeRGB(
             rgb: *const u8,
             width: c_int,
@@ -83,13 +174,6 @@ pub mod ffi {
         ) -> size_t;
         pub fn WebPEncodeLosslessRGB(
             rgb: *const u8,
-            width: c_int,
-            height: c_int,
-            stride: c_int,
-            output: *mut *mut u8,
-        ) -> size_t;
-        pub fn WebPEncodeLosslessRGBA(
-            rgba: *const u8,
             width: c_int,
             height: c_int,
             stride: c_int,
@@ -239,8 +323,54 @@ pub fn jpeg_decode(data: &[u8]) -> Result<PamImage, CodecError> {
 }
 
 #[cfg(feature = "hybrid")]
+unsafe extern "C" fn append_to_vec(
+    data: *const u8,
+    data_size: libc::size_t,
+    picture: *const ffi::WebPPicture,
+) -> libc::c_int {
+    let out = &mut *((*picture).custom_ptr as *mut Vec<u8>);
+    out.extend_from_slice(std::slice::from_raw_parts(data, data_size));
+    1
+}
+
+/// `WebPEncodeLosslessRGBA` apaga a cor dos pixels transparentes; só `WebPEncode` com `exact` preserva
+/// todos os bytes.
+#[cfg(feature = "hybrid")]
+fn webp_encode_lossless_rgba(pam: &PamImage) -> Result<Vec<u8>, CodecError> {
+    let mut out: Vec<u8> = Vec::new();
+    let ok = unsafe {
+        let mut config: ffi::WebPConfig = std::mem::zeroed();
+        let mut pic: ffi::WebPPicture = std::mem::zeroed();
+        if ffi::WebPConfigInitInternal(&mut config, 0, 70.0, ffi::WEBP_ENCODER_ABI_VERSION) == 0
+            || ffi::WebPPictureInitInternal(&mut pic, ffi::WEBP_ENCODER_ABI_VERSION) == 0
+        {
+            return Err(CodecError::Encode("versão incompatível da libwebp".into()));
+        }
+        config.lossless = 1;
+        config.exact = 1;
+        pic.use_argb = 1;
+        pic.width = pam.width as libc::c_int;
+        pic.height = pam.height as libc::c_int;
+        pic.writer = Some(append_to_vec);
+        pic.custom_ptr = &mut out as *mut Vec<u8> as *mut libc::c_void;
+        let ok = ffi::WebPPictureImportRGBA(&mut pic, pam.data.as_ptr(), pic.width * 4) != 0
+            && ffi::WebPEncode(&config, &mut pic) != 0;
+        ffi::WebPPictureFree(&mut pic);
+        ok
+    };
+    if ok {
+        Ok(out)
+    } else {
+        Err(CodecError::Encode("WebP encode via libwebp falhou".into()))
+    }
+}
+
+#[cfg(feature = "hybrid")]
 pub fn webp_encode(pam: &PamImage, params: &EncodeParams) -> Result<Vec<u8>, CodecError> {
     check_side(pam, "WebP", WEBP_MAX_SIDE)?;
+    if params.mode == CodecMode::Lossless && pam.depth == 4 {
+        return webp_encode_lossless_rgba(pam);
+    }
     let w = pam.width as libc::c_int;
     let h = pam.height as libc::c_int;
     let stride = (pam.width * pam.depth as u32) as libc::c_int;
@@ -248,11 +378,7 @@ pub fn webp_encode(pam: &PamImage, params: &EncodeParams) -> Result<Vec<u8>, Cod
     let size = unsafe {
         match params.mode {
             CodecMode::Lossless => {
-                if pam.depth == 4 {
-                    ffi::WebPEncodeLosslessRGBA(pam.data.as_ptr(), w, h, stride, &mut out_ptr)
-                } else {
-                    ffi::WebPEncodeLosslessRGB(pam.data.as_ptr(), w, h, stride, &mut out_ptr)
-                }
+                ffi::WebPEncodeLosslessRGB(pam.data.as_ptr(), w, h, stride, &mut out_ptr)
             }
             CodecMode::Lossy => {
                 let q = params.quality.clamp(1, 100) as f32;
