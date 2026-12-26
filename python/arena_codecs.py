@@ -158,6 +158,8 @@ def is_animated_webp(data: bytes) -> bool:
 
 
 def check_max_pixels(width: int, height: int) -> None:
+    if width <= 0 or height <= 0:
+        raise InvalidParamsError(f"Invalid image dimensions {width}x{height}")
     max_pixels = get_max_pixels()
     if width * height > max_pixels:
         raise InvalidParamsError(
@@ -340,6 +342,8 @@ def decode_png_pure(data: bytes) -> PamImage:
         elif ctype == b"IEND":
             break
 
+    if not depth:
+        raise InvalidParamsError("PNG missing IHDR chunk")
     if not idat_parts:
         raise InvalidParamsError("PNG missing IDAT chunks")
 
@@ -514,11 +518,12 @@ def decode_pillow(data: bytes, format_hint: str) -> PamImage:
         raise InvalidParamsError("decode webp: animated WebP is not supported")
 
     # O plugin de JXL decodifica a imagem inteira já no Image.open, então o limite vem do cabeçalho.
-    if data.startswith((JXL_CODESTREAM_SIGNATURE, JXL_CONTAINER_SIGNATURE)):
+    if fmt == "jxl":
         check_max_pixels(*jxl_dimensions(data))
 
     try:
-        im = Image.open(io.BytesIO(data))
+        # Sem `formats`, um ICO ou outro container passaria pelo limite e só revelaria o tamanho real no load().
+        im = Image.open(io.BytesIO(data), formats=[fmt.upper()])
         check_max_pixels(im.width, im.height)
         im.load()
     except InvalidParamsError:

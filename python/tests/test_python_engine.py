@@ -270,6 +270,29 @@ class TestArenaCodecs(unittest.TestCase):
             tracemalloc.stop()
         self.assertLess(peak, 4 * 1024 * 1024)
 
+    def test_pure_png_rejects_empty_dimensions_before_inflating(self):
+        def chunk(kind, payload):
+            return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+
+        idat = chunk(b"IDAT", zlib.compress(b""))
+        headers = {
+            "width 0": chunk(b"IHDR", struct.pack(">IIBBBBB", 0, 0xFFFFFFFF, 8, 2, 0, 0, 0)),
+            "height 0": chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 0, 8, 2, 0, 0, 0)),
+            "no IHDR": b"",
+        }
+        for name, ihdr in headers.items():
+            with self.subTest(name), unittest.mock.patch("python.arena_codecs.zlib.decompressobj") as inflater:
+                with self.assertRaises(InvalidParamsError):
+                    decode_image(b"\x89PNG\r\n\x1a\n" + ihdr + idat, "png", "pure")
+                inflater.assert_not_called()
+
+    def test_pillow_only_opens_the_declared_format(self):
+        ico = io.BytesIO()
+        Image.new("RGB", (16, 16)).save(ico, format="ICO", sizes=[(16, 16)])
+        for fmt in ("png", "jpeg", "webp", "avif", "jxl"):
+            with self.subTest(fmt=fmt), self.assertRaises(InvalidParamsError):
+                decode_image(ico.getvalue(), fmt)
+
     def test_pure_png_rejects_truncated_stream(self):
         png = encode_image(PamImage(8, 8, 3, "RGB", bytes(range(192))), parse_params("png", impl_str="pure"))
         length = struct.unpack(">I", png[33:37])[0]
