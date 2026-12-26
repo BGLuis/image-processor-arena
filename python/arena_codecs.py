@@ -408,7 +408,8 @@ def encode_pillow(pam: PamImage, params: CodecParams) -> bytes:
     elif fmt == "webp":
         method = EFFORT_STEP[params.effort - 1]
         if params.mode == MODE_LOSSLESS:
-            im.save(buf, format="WEBP", lossless=True)
+            # Sem exact=True a libwebp zera a cor dos pixels transparentes, e a saída deixa de ser lossless.
+            im.save(buf, format="WEBP", lossless=True, exact=True)
         else:
             im.save(buf, format="WEBP", lossless=False, quality=params.q, method=method)
 

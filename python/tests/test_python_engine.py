@@ -190,6 +190,13 @@ class TestArenaCodecs(unittest.TestCase):
         self.pam_rgb = PamImage(self.width, self.height, 3, "RGB", self.rgb_data)
         self.pam_rgba = PamImage(self.width, self.height, 4, "RGB_ALPHA", self.rgba_data)
 
+    def test_lossless_preserves_color_under_transparent_pixels(self):
+        pam = PamImage(4, 4, 4, "RGB_ALPHA", bytes([200, 100, 50, 0] * 8 + [10, 20, 30, 255] * 8))
+        for fmt in ("png", "webp", "jxl"):
+            with self.subTest(fmt=fmt):
+                encoded = encode_image(pam, parse_params(fmt, mode_str="lossless"))
+                self.assertEqual(decode_image(encoded, fmt).data, pam.data)
+
     def test_pure_png_roundtrip_rgb(self):
         p = parse_params("png", impl_str="pure", effort_str="4")
         enc = encode_image(self.pam_rgb, p)
