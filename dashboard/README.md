@@ -65,14 +65,12 @@ Abra [http://localhost:3000](http://localhost:3000) no seu navegador para explor
 
 ## 🔄 Atualizando os Dados do Benchmark
 
-Sempre que rodar uma nova bateria de testes no harness da Arena:
+O CI atualiza `results/` e `dashboard/public/data/` a cada mudança de código na `main` (`.github/workflows/_publish.yml`). Para gerar os dados à mão a partir de `results/benchmark_results.json`:
 
 ```bash
 # Na raiz do repositório
 python3 scripts/prepare_dashboard_data.py
 ```
-
-Os novos dados serão imediatamente integrados ao `dashboard/public/data/`.
 
 ---
 

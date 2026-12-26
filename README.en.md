@@ -45,7 +45,7 @@ The arena enforces a strict ecosystem purity rule: **zero CGO, zero FFI, zero co
 - **Reliability & Verification**:
   - Bit-for-bit mathematical cross-validation against a Python reference ground truth (`verify_cross.py`).
   - No timing reaches the podium before its output is validated: the harness decodes every result with a reference decoder (Pillow with libjxl and libavif) and demands bit equality for lossless modes and a minimum PSNR for lossy ones. A failing task appears in the report's "Falhas" section and the script exits with code 1.
-  - Automated benchmark reports and podium standings generated in [`results/PODIUM.md`](results/PODIUM.md), with a per-operation geometric-mean ratio, PSNR for every lossy task, and an equal-quality comparison for AVIF and JXL.
+  - Benchmark reports and podium standings in [`results/PODIUM.md`](results/PODIUM.md), published by CI together with the dashboard data on every code change to `main`, with a per-operation geometric-mean ratio, PSNR for every lossy task, and an equal-quality comparison for AVIF and JXL.
 
 # 📋 Motivation
 After countless debates about which language has better image processing performance (between Go and Rust), I decided to stop arguing and build an empirical, rigorous benchmark arena for it. (Note: we know that performance depends not merely on raw language execution speed, but fundamentally on ecosystem maturity and the specific design choices made by codec and library authors).
