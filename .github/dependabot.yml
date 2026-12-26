@@ -6,3 +6,13 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+  - package-ecosystem: gomod
+    directory: /go
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # A partir da 1.4.0 o caire importa a GUI gioui.org, que não compila com CGO_ENABLED=0.
+      - dependency-name: github.com/esimov/caire
+        versions: ['>=1.4.0']

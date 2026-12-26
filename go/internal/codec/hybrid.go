@@ -126,7 +126,7 @@ func encodeJPEGHybrid(w io.Writer, pamImg *pam.Image, params Params) error {
 	return err
 }
 
-func decodeJPEGHybrid(r io.Reader) (image.Image, error) {
+func decodeJPEGHybrid(r io.Reader, _ int) (image.Image, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
@@ -181,7 +181,7 @@ func encodeWebPHybrid(w io.Writer, pamImg *pam.Image, params Params) error {
 	return err
 }
 
-func decodeWebPHybrid(r io.Reader) (image.Image, error) {
+func decodeWebPHybrid(r io.Reader, _ int) (image.Image, error) {
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
@@ -229,8 +229,8 @@ func init() {
 		RegisterEncoder("png", name, func(w io.Writer, pamImg *pam.Image, params Params) error {
 			return encoderAdapters["png"]["stdlib"](w, pamImg, params)
 		})
-		RegisterDecoder("png", name, func(r io.Reader) (image.Image, error) {
-			return decoderAdapters["png"]["stdlib"](r)
+		RegisterDecoder("png", name, func(r io.Reader, maxPixels int) (image.Image, error) {
+			return decoderAdapters["png"]["stdlib"](r, maxPixels)
 		})
 	}
 
@@ -239,8 +239,8 @@ func init() {
 		RegisterEncoder("avif", name, func(w io.Writer, pamImg *pam.Image, params Params) error {
 			return encoderAdapters["avif"]["gav1d"](w, pamImg, params)
 		})
-		RegisterDecoder("avif", name, func(r io.Reader) (image.Image, error) {
-			return decoderAdapters["avif"]["gav1d"](r)
+		RegisterDecoder("avif", name, func(r io.Reader, maxPixels int) (image.Image, error) {
+			return decoderAdapters["avif"]["gav1d"](r, maxPixels)
 		})
 	}
 
@@ -249,8 +249,8 @@ func init() {
 		RegisterEncoder("jxl", name, func(w io.Writer, pamImg *pam.Image, params Params) error {
 			return encoderAdapters["jxl"]["gen2brain"](w, pamImg, params)
 		})
-		RegisterDecoder("jxl", name, func(r io.Reader) (image.Image, error) {
-			return decoderAdapters["jxl"]["gen2brain"](r)
+		RegisterDecoder("jxl", name, func(r io.Reader, maxPixels int) (image.Image, error) {
+			return decoderAdapters["jxl"]["gen2brain"](r, maxPixels)
 		})
 	}
 }

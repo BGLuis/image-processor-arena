@@ -59,7 +59,7 @@ func ParseFormat(format string) (string, error) {
 
 var validEncoderImpls = map[string]map[string]bool{
 	"png":  {"stdlib": true, "image/png": true, "hybrid": true, "cgo": true, "libpng": true, "default": true},
-	"jpeg": {"stdlib": true, "image/jpeg": true, "hybrid": true, "cgo": true, "turbojpeg": true, "libturbojpeg": true, "default": true},
+	"jpeg": {"stdlib": true, "image/jpeg": true, "jpegn": true, "hybrid": true, "cgo": true, "turbojpeg": true, "libturbojpeg": true, "default": true},
 	"webp": {"deepteams": true, "gowebp": true, "hybrid": true, "cgo": true, "libwebp": true, "default": true},
 	"avif": {"gav1d": true, "goavif": true, "hybrid": true, "cgo": true, "default": true},
 	"jxl":  {"gen2brain": true, "jxl": true, "hybrid": true, "cgo": true, "libjxl": true, "default": true},
@@ -67,7 +67,7 @@ var validEncoderImpls = map[string]map[string]bool{
 
 var validDecoderImpls = map[string]map[string]bool{
 	"png":  {"stdlib": true, "image/png": true, "hybrid": true, "cgo": true, "libpng": true, "default": true},
-	"jpeg": {"stdlib": true, "image/jpeg": true, "hybrid": true, "cgo": true, "turbojpeg": true, "libturbojpeg": true, "default": true},
+	"jpeg": {"stdlib": true, "image/jpeg": true, "jpegn": true, "hybrid": true, "cgo": true, "turbojpeg": true, "libturbojpeg": true, "default": true},
 	"webp": {"deepteams": true, "gowebp": true, "ximage": true, "golang.org/x/image/webp": true, "hybrid": true, "cgo": true, "libwebp": true, "default": true},
 	"avif": {"gav1d": true, "goavif": true, "hybrid": true, "cgo": true, "default": true},
 	"jxl":  {"gen2brain": true, "jxl": true, "hybrid": true, "cgo": true, "libjxl": true, "default": true},

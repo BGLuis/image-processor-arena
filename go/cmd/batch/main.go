@@ -138,7 +138,7 @@ func main() {
 		if decImpl == "" {
 			decImpl = *implFlag
 		}
-		pamImg, err := codec.Decode(bytes.NewReader(inputData), fmtStr, decImpl)
+		pamImg, err := codec.DecodeLimit(bytes.NewReader(inputData), fmtStr, maxPixels, decImpl)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error decoding: %v\n", err)
 			os.Exit(1)
@@ -169,7 +169,7 @@ func main() {
 		if decImpl == "" {
 			decImpl = *implFlag
 		}
-		pamImg, err := codec.Decode(bytes.NewReader(inputData), fromFmt, decImpl)
+		pamImg, err := codec.DecodeLimit(bytes.NewReader(inputData), fromFmt, maxPixels, decImpl)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error decoding input: %v\n", err)
 			os.Exit(1)

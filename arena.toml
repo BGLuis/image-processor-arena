@@ -9,6 +9,9 @@ jpeg = "image/jpeg (stdlib, baseline 4:2:0)"
 webp_lossy = "github.com/deepteams/webp"
 webp_lossless = "github.com/KarpelesLab/gowebp"
 webp_decode_alt = "golang.org/x/image/webp"
+# Tempo e tamanho do lossless do deepteams dependem de GOMAXPROCS: compare só com o mesmo valor.
+webp_lossless_alt = "github.com/deepteams/webp"
+jpeg_alt = "github.com/gen2brain/jpegn"
 avif_lossy = "github.com/gen2brain/gav1d/avif"
 avif_decode_alt = "github.com/KarpelesLab/goavif"
 jxl = "github.com/gen2brain/jxl"
@@ -26,7 +29,8 @@ jxl = "github.com/gen2brain/jxl"
 #    - Otimização guiada por perfil sobre o corpus representativo da Arena.
 # 4. go:accelerated:1.27:alt-pure (Tier 2: Bibliotecas Puras Alternativas)
 #    - Selecionáveis via parâmetro ?impl= / from_impl / to_impl (e flag --impl no batch):
-#      * WebP: deepteams (lossy), gowebp (lossy e lossless), ximage (decode golang.org/x/image/webp)
+#      * JPEG: stdlib, jpegn (github.com/gen2brain/jpegn, SIMD)
+#      * WebP: deepteams (lossy e lossless), gowebp (lossy e lossless), ximage (decode golang.org/x/image/webp)
 #      * AVIF: gav1d (encode/decode), goavif (decode github.com/KarpelesLab/goavif)
 #      * Header X-Arena-Impl informa a implementação executada.
 # 5. go:hybrid:1.27:cgo (Tier 3: Híbrido CGO)
@@ -127,7 +131,7 @@ to_impl_param = "to_impl"
 png = "q: none (always lossless, mode ignored). effort: 1-2 fastest deflate, 3-6 default, 7-10 best (go BestSpeed/Default/BestCompression, rust Fast/Balanced/High)."
 jpeg = "q: native quality 1..100, both use the Annex K tables with the libjpeg scale and 4:2:0 chroma (rust forces 4:2:0, its default switches to 4:4:4 at q>=90). effort: none, ignored. mode ignored."
 webp_lossy = "q: native quality 1..100 (float). effort: method = effort_step[effort-1] (0..6, native range of both zenwebp and deepteams/webp)."
-webp_lossless = "q: none. effort: none. Neither gowebp nor image-webp expose a compression knob."
+webp_lossless = "q: none. effort: none with the default encoders, neither gowebp nor image-webp expose a compression knob; with impl=deepteams (go), method = effort_step[effort-1]."
 avif_lossy = "q: AV1 base_q_idx = (100-q)*255/100, gav1d's native mapping; ravif uses a different curve, so rust passes the ravif quality that yields the same index. effort: speed = 11-effort (1..10, inverted because AVIF speed 10 is fastest; 0 is not used because ravif starts at 1). Not normalizable: gav1d always writes 4:2:0 and ravif always 4:4:4."
 jxl_lossy = "q: Butteraugli distance = 0.1+(100-q)*0.09 for q>=30, else 53/3000*q^2-23/20*q+25 (gen2brain/jxl native mapping; jxl-encoder's own quality_to_distance differs, so rust computes the distance itself). effort: jxl effort = effort_step[effort-1]+1 (1..7, the native range of gen2brain/jxl; rust is capped to it)."
 jxl_lossless = "q: none. effort: jxl effort = effort_step[effort-1]+1."

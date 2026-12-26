@@ -226,6 +226,16 @@ func TestRunHonoursThePixelLimit(t *testing.T) {
 	}
 }
 
+func TestRunHonoursThePixelLimitOnCompressedInput(t *testing.T) {
+	encoded := postRun(t, "op=encode&format=png", loadSamplePAM(t)).Body.Bytes()
+	withLimits(t, limits{maxBodyBytes: defaultMaxBodyBytes, maxPixels: 64*64 - 1})
+	for _, query := range []string{"op=decode&format=png", "op=transcode&format=png&to=webp"} {
+		if rr := postRun(t, query, encoded); rr.Code != http.StatusBadRequest {
+			t.Errorf("%s: expected 400, got %d", query, rr.Code)
+		}
+	}
+}
+
 func TestRunClientErrorsAreNot500(t *testing.T) {
 	pamData := loadSamplePAM(t)
 	encoded := postRun(t, "op=encode&format=png", pamData).Body.Bytes()

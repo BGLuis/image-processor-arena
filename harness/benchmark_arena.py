@@ -346,6 +346,8 @@ class ArenaBenchmark:
                 return imp in ("deepteams", "gowebp", "default")
             if task.op == "decode" and task.fmt == "webp":
                 return imp in ("ximage", "gowebp", "default")
+            if task.fmt == "jpeg":
+                return imp in ("stdlib", "jpegn", "default")
             if task.op == "resize":
                 return imp in ("xdraw", "draw", "imaging", "default")
             if task.op == "filter":
@@ -780,6 +782,12 @@ class ArenaBenchmark:
                 tasks.append(Task("Resize Lanczos3 [photo.pam] (imaging)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="imaging"))
                 tasks.append(Task("Resize Lanczos3 [photo.pam] (fast_image_resize)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="fast_image_resize"))
                 tasks.append(Task("Resize Lanczos3 [photo.pam] (image)", "resize", "pam", "lossless", photo_pam, target_w=256, target_h=256, filter_name="lanczos3", impl="image"))
+                for name in ("photo", "screenshot"):
+                    for impl in ("gowebp", "deepteams"):
+                        tasks.append(Task(f"Encode WebP Lossless [{name}.pam] ({impl})", "encode", "webp", "lossless", self.corpus(f"{name}.pam"), impl=impl))
+                for impl in ("stdlib", "jpegn"):
+                    tasks.append(Task(f"Encode JPEG [photo.pam] ({impl})", "encode", "jpeg", "lossy", photo_pam, impl=impl))
+                    tasks.append(Task(f"Decode JPEG [photo.jpg] ({impl})", "decode", "jpeg", "lossy", self.corpus("photo.jpg"), impl=impl))
             if os.path.exists(photo_webp):
                 tasks.append(Task("Decode WebP [photo.webp] (ximage)", "decode", "webp", "lossy", photo_webp, impl="ximage"))
                 tasks.append(Task("Decode WebP [photo.webp] (gowebp)", "decode", "webp", "lossy", photo_webp, impl="gowebp"))
