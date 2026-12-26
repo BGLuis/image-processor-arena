@@ -7,7 +7,7 @@
     "rust_win_percentage": 79.4,
     "go_win_percentage": 20.6,
     "ties_percentage": 0.0,
-    "global_geomean": 2.46
+    "global_geomean": 2.47
   },
   "languages": [
     {
@@ -59,13 +59,13 @@
     ]
   },
   "environment": {
-    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
-    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
     "cpu_count": 4,
     "python": "3.12.16",
     "reference_decoder": "Pillow 13.0.0 + pillow-jxl-plugin"
   },
-  "collected_at": "2026-12-26 11:21:07",
+  "collected_at": "2026-12-26 11:51:34",
   "iterations": 10,
   "mode": "http",
   "primary_metric": "codec_ms",
