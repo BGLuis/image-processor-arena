@@ -49,10 +49,24 @@ jobs:
         run: cargo fmt --manifest-path "${MANIFEST}" --all -- --check
 
       - name: Run clippy checks (-D warnings)
-        run: cargo clippy --manifest-path "${MANIFEST}" --all-targets -- -D warnings
+        run: |
+          cargo clippy --manifest-path "${MANIFEST}" --all-targets -- -D warnings
+          cargo clippy --manifest-path "${MANIFEST}" --features hybrid --bin arena-server -- -D warnings
 
       - name: Run Rust unit tests
         run: cargo test --manifest-path "${MANIFEST}"
+
+      # Só é medido fora de PR (_arena.yml), e o link leva minutos. Vem antes porque o build padrão, a
+      # seguir, regrava o arena-server.
+      - name: Compile hybrid benchmark variant
+        if: github.event_name != 'pull_request'
+        env:
+          BIN_DIR: ${{ inputs.bin_dir }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libturbojpeg0-dev libwebp-dev
+          cargo build --release --manifest-path "${MANIFEST}" --features hybrid --bin arena-server
+          cp "${BIN_DIR}/arena-server" "${BIN_DIR}/arena-server-hybrid"
 
       - name: Compile Rust release binaries
         run: cargo build --release --manifest-path "${MANIFEST}" --bin arena-server --bin arena-batch
@@ -62,7 +76,7 @@ jobs:
         with:
           name: ${{ inputs.id }}-bin
           path: |
-            ${{ inputs.bin_dir }}/arena-server
+            ${{ inputs.bin_dir }}/arena-server*
             ${{ inputs.bin_dir }}/arena-batch
           if-no-files-found: error
           retention-days: 1

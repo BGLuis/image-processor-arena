@@ -383,6 +383,28 @@ class ExtraEngineTests(unittest.TestCase):
         self.assertEqual(b.engine_request_args(python, png, 75, 4)[1]["impl"], "pure")
 
 
+class VariantTests(unittest.TestCase):
+    def test_variants_request_their_own_codecs(self):
+        b = bench.ArenaBenchmark(mode="http", validate=False, variants={k: "http://x/run" for k in bench.VARIANTS})
+        jpeg = bench.Task("e", "encode", "jpeg", "lossy", "i.pam")
+        analyze = bench.Task("a", "analyze", "pam", "lossless", "i.pam")
+        impl = {
+            e.key: [b.engine_request_args(e, t, 75, 4)[1].get("impl") for t in (jpeg, analyze)] for e in b.variants
+        }
+        self.assertEqual(impl["go-hybrid"], ["hybrid", None])
+        self.assertEqual(impl["rust-hybrid"], ["hybrid", None])
+        self.assertEqual(impl["go-nopgo"], [None, None])
+        self.assertEqual(impl["python-pure"], ["pure", "pure"])
+
+    def test_png_only_variants_skip_other_formats(self):
+        b = bench.ArenaBenchmark(validate=False)
+        png = bench.Task("e", "encode", "png", "lossless", "i.pam")
+        to_webp = bench.Task("t", "transcode", "png", "lossy", "i.png", "webp")
+        self.assertTrue(b.engine_supports_impl("cpp-portable", png))
+        self.assertFalse(b.engine_supports_impl("cpp-portable", to_webp))
+        self.assertTrue(b.engine_supports_impl("cpp-clang", to_webp))
+
+
 class FailureReportingTests(unittest.TestCase):
     def make(self):
         b = bench.ArenaBenchmark(validate=False, equal_quality=False)
@@ -617,6 +639,19 @@ class DashboardDataTests(unittest.TestCase):
             subprocess.run([sys.executable, PREPARE_DASHBOARD, src, d + "/out"], check=True, stdout=subprocess.DEVNULL)
             return json.loads(read_bytes(d + "/out/metadata.json")), json.loads(read_bytes(d + "/out/results.json"))
 
+    def test_variants_reach_the_site_and_do_not_tie_with_their_own_language(self):
+        slow, fast, near = ({"codec_ms": stats(*t)} for t in ((20.0,), (5.0, 4.8, 5.2), (5.1, 4.9, 5.3)))
+        _, rows = self.prepare([
+            self.task(go=slow, rust=slow, cpp=near, **{"cpp-clang": fast, "cpp-portable": {"supported": False}}),
+            self.task(go=slow, rust=slow, cpp=slow, **{"cpp-clang": near, "rust-hybrid": fast}),
+        ])
+        first, second = ([r for r in rows if r["task_id"] == i] for i in (1, 2))
+        self.assertEqual([(r["impl_id"], r["lib"]) for r in first],
+                         [("go:accelerated:stable:padrao", "PGO"), ("rust:accelerated:stable:padrao", "padrão"),
+                          ("cpp:hybrid:stable:padrao", "GCC"), ("cpp:hybrid:stable:clang", "Clang")])
+        self.assertEqual({r["winner"] for r in first}, {"cpp:hybrid:stable:clang"})
+        self.assertEqual({r["winner"] for r in second}, {"empate"})
+
     def test_every_measured_engine_reaches_the_site(self):
         slow, fast = {"codec_ms": stats(20.0)}, {"codec_ms": stats(5.0)}
         metadata, rows = self.prepare([
@@ -626,7 +661,7 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual([lang["id"] for lang in metadata["languages"]], ["go", "rust", "cpp", "python"])
         self.assertEqual([(r["task_id"], r["language"]) for r in rows],
                          [(1, "go"), (1, "rust"), (1, "cpp"), (2, "go"), (2, "rust"), (2, "cpp"), (2, "python")])
-        self.assertEqual([r["winner"] for r in rows], ["cpp"] * 3 + ["empate"] * 4)
+        self.assertEqual([r["winner"] for r in rows], ["cpp:hybrid:stable:padrao"] * 3 + ["empate"] * 4)
         self.assertEqual([r["rel_time"] for r in rows[:3]], [4.0, 4.0, 1.0])
 
     def test_summary_comes_from_the_results(self):

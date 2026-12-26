@@ -167,6 +167,10 @@ Se desejar executar os binários e scripts diretamente no host:
    # Inclui C++ e Python (portas 8082 e 8083), numa classificação separada do duelo; vale nos três modos
    python3 harness/benchmark_arena.py --mode http --extra-engines cpp python
 
+   # Mede também outras variantes de uma linguagem, cada uma no seu servidor (IDs em VARIANTS, no harness; só http).
+   # É o que o CI faz na main para o ranking do dashboard; o pódio Go × Rust não muda.
+   python3 harness/benchmark_arena.py --mode http --extra-engines cpp python --variants go-hybrid=http://localhost:8086/run
+
    # Modo load: carga concorrente com o oha (p50/p95/p99 e req/s), gera results/LOAD.md e benchmark_load.json
    python3 harness/benchmark_arena.py --mode load --duration 10 --concurrency 8
    ```

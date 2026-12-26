@@ -18,6 +18,7 @@ const LANGUAGE_COLORS = 8;
 export interface DataContextValue {
   languages: LanguageInfo[];
   languageOf: (id: string) => LanguageInfo;
+  implLabel: (impl: { language: string; lib: string }) => string;
   taskCount: number;
   longResults: LongBenchmarkResult[];
   filteredResults: LongBenchmarkResult[];
@@ -142,6 +143,11 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     [languages]
   );
 
+  const implLabel = useCallback(
+    (impl: { language: string; lib: string }) => `${languageOf(impl.language).label} · ${impl.lib}`,
+    [languageOf]
+  );
+
   const taskCount = useMemo(() => new Set(longResults.map(r => r.task_id)).size, [longResults]);
 
   // Compute implementations summary
@@ -192,7 +198,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
       const item = map.get(r.impl_id)!;
       item.rel_times.push(r.rel_time);
-      if (r.winner === r.language) {
+      if (r.winner === r.impl_id) {
         item.wins += 1;
       }
       if (podiumSet.has(`${r.task_id}:${r.impl_id}`)) {
@@ -434,6 +440,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     <DataContext.Provider value={{
       languages,
       languageOf,
+      implLabel,
       taskCount,
       longResults,
       filteredResults,

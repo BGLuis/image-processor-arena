@@ -78,6 +78,8 @@ O site não tem lista de linguagens: ele mostra todos os engines presentes em `r
 - Acrescentar o nome **no fim** de `ENGINE_LABELS`: a posição define a cor. As 8 primeiras têm cor própria e as demais usam uma cor neutra.
 - Opcionalmente, informar a versão em `toolchains()`, em `scripts/prepare_dashboard_data.py`.
 
+Variante nova de uma linguagem que já existe (outro compilador, tier ou biblioteca): acrescentar em `VARIANTS`, em `harness/benchmark_arena.py`, e subir o servidor dela em `.github/workflows/_arena.yml`. O ranking agrupa as variantes por linguagem, e o pódio usa a melhor de cada uma.
+
 ---
 
 ## 📦 Build para Produção

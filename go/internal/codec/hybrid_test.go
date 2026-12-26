@@ -135,3 +135,22 @@ func TestHybridAllFormats(t *testing.T) {
 		}
 	}
 }
+
+func TestHybridWebPLosslessKeepsTransparentColors(t *testing.T) {
+	src := makeTestPAM(64, 64, 4)
+	for i := 3; i < len(src.Pix); i += 8 {
+		src.Pix[i] = 0
+	}
+	params := Params{Format: "webp", Mode: ModeLossless, Q: 75, Effort: 4, Impl: "hybrid"}
+	var buf bytes.Buffer
+	if err := Encode(&buf, src, params); err != nil {
+		t.Fatal(err)
+	}
+	decoded, err := Decode(bytes.NewReader(buf.Bytes()), "webp", "hybrid")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if decoded.Depth != 4 || !bytes.Equal(decoded.Pix, src.Pix) {
+		t.Fatal("lossless WebP changed pixels of a transparent image")
+	}
+}

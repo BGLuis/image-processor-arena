@@ -22,6 +22,8 @@ relatórios e o script termina com código 1.
 
 O pódio é o duelo Go × Rust. `--extra-engines cpp python` mede também C++ e Python nas mesmas tarefas e com
 a mesma validação; eles usam bibliotecas nativas, então saem numa classificação à parte, sem mudar o duelo.
+`--variants go-hybrid=http://localhost:8086/run ...` mede também outras variantes de cada linguagem (ver
+VARIANTS); elas só vão para o JSON, que alimenta o dashboard.
 
 Gera o relatório do PÓDIO em console, Markdown (results/PODIUM.md) e JSON (results/benchmark_results.json);
 o modo load gera results/LOAD.md e results/benchmark_load.json.
@@ -65,6 +67,31 @@ LOAD_TIE_TOLERANCE = 0.05
 EQUAL_QUALITY_FORMATS = ("avif", "jxl")
 ENGINE_LABELS = {"go": "Go", "rust": "Rust", "cpp": "C++", "python": "Python"}
 EXTRA_ENGINES = ("cpp", "python")
+
+
+@dataclass(frozen=True)
+class Variant:
+    """Outra configuração de um engine, medida à parte nas mesmas tarefas."""
+
+    lang: str
+    tier: str
+    label: str
+    impl: Optional[str] = None
+    png_only: bool = False
+
+
+VARIANTS = {
+    "go-nopgo": Variant("go", "accelerated", "sem PGO"),
+    "go-portable": Variant("go", "portable", "sem assembly"),
+    # Os binários híbridos continuam com os codecs puros por padrão: sem `impl` a variante mediria o código puro.
+    "go-hybrid": Variant("go", "hybrid", "CGO", impl="hybrid"),
+    "rust-hybrid": Variant("rust", "hybrid", "FFI", impl="hybrid"),
+    "cpp-clang": Variant("cpp", "hybrid", "Clang"),
+    "cpp-portable": Variant("cpp", "portable", "lodepng", png_only=True),
+    # `hybrid` porque o NumPy é uma biblioteca em C.
+    "python-numpy": Variant("python", "hybrid", "NumPy", impl="numpy", png_only=True),
+    "python-pure": Variant("python", "portable", "Python puro", impl="pure", png_only=True),
+}
 
 ARENA_TOML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "arena.toml")
 
@@ -356,6 +383,7 @@ class ArenaBenchmark:
         cpp_url: str = "http://localhost:8082/run",
         python_url: str = "http://localhost:8083/run",
         extra_engines: Sequence[str] = (),
+        variants: Optional[Dict[str, str]] = None,
     ):
         if iterations < MIN_ITERATIONS:
             raise ValueError(f"iterations deve ser >= {MIN_ITERATIONS} (recebido: {iterations})")
@@ -365,7 +393,8 @@ class ArenaBenchmark:
         available = {"cpp": Engine("cpp", cpp_bin, cpp_url), "python": Engine("python", python_bin, python_url)}
         self.extras = [available[key] for key in EXTRA_ENGINES if key in extra_engines]
         self.engines = self.duel + self.extras
-        self.clients = {e.key: HttpClient(e.url) for e in self.engines}
+        self.variants = [Engine(key, "", url) for key, url in (variants or {}).items()]
+        self.clients = {e.key: HttpClient(e.url) for e in self.engines + self.variants}
         self.corpus_dir = corpus_dir
         self.iterations = iterations
         self.warmup = warmup
@@ -395,6 +424,8 @@ class ArenaBenchmark:
         return False
 
     def engine_supports_impl(self, engine_key: str, task: Task) -> bool:
+        if engine_key in VARIANTS:
+            return not VARIANTS[engine_key].png_only or {task.fmt, task.target_format} <= {"pam", "png"}
         if engine_key in EXTRA_ENGINES:
             # As variantes portáveis de C++ e Python só têm PNG, e nenhum dos dois conhece os `impl` de Go e Rust.
             if self.tier == "portable" and not {task.fmt, task.target_format} <= {"pam", "png"}:
@@ -514,6 +545,9 @@ class ArenaBenchmark:
 
     def engine_request_args(self, engine: Engine, task: Task, q: int, effort: int) -> Tuple[List[str], Dict[str, str]]:
         batch_args, query = self.request_args(task, q, effort)
+        variant = VARIANTS.get(engine.key)
+        if variant and variant.impl and (variant.lang == "python" or task.op != "analyze"):
+            query["impl"] = variant.impl
         if engine.key == "python":
             # O default do engine Python é `pure` no analyze e Pillow nos codecs, qualquer que seja o tier.
             impl = "pure" if self.tier == "portable" else "numpy" if task.op == "analyze" else None
@@ -689,9 +723,9 @@ class ArenaBenchmark:
     def benchmark_task(
         self, task: Task, q_by_engine: Optional[Dict[str, int]] = None, engines: Optional[List[Engine]] = None
     ) -> Dict[str, Any]:
-        """Mede a tarefa em `engines` (padrão: todos). Falha de Go ou Rust derruba a tarefa; a de um engine extra
-        é registrada e o duelo segue."""
-        engines = engines or self.engines
+        """Mede a tarefa em `engines` (padrão: todos, com as variantes). Falha de Go ou Rust derruba a tarefa; a de
+        um engine extra ou de uma variante é registrada e o duelo segue."""
+        engines = engines or self.engines + self.variants
         width, height = self.task_dims(task)
         mp = (width * height) / 1e6
         effort = self.params["effort_default"]
@@ -1616,6 +1650,8 @@ def main() -> int:
     parser.add_argument("--python-bin", default="./python/bin/arena-batch", help="Caminho do arena-batch Python")
     parser.add_argument("--cpp-url", default="http://localhost:8082/run", help="URL do endpoint C++")
     parser.add_argument("--python-url", default="http://localhost:8083/run", help="URL do endpoint Python")
+    parser.add_argument("--variants", nargs="+", default=[], metavar="ID=URL",
+                        help=f"[http] Mede também estas variantes ({', '.join(VARIANTS)})")
     parser.add_argument("--corpus-dir", default="./harness/fixtures/corpus", help="Diretório do corpus de imagens PAM")
     parser.add_argument("--iterations", type=int, default=MIN_ITERATIONS, help=f"Número de iterações medidas por teste (mínimo {MIN_ITERATIONS})")
     parser.add_argument("--warmup", type=int, default=2, help="Número de iterações de warmup descartadas")
@@ -1635,6 +1671,11 @@ def main() -> int:
     args = parser.parse_args()
     if args.iterations < MIN_ITERATIONS:
         parser.error(f"--iterations deve ser >= {MIN_ITERATIONS} para reportar mediana e dispersão")
+    variants = dict(v.split("=", 1) for v in args.variants if "=" in v)
+    if len(variants) != len(args.variants) or not variants.keys() <= VARIANTS.keys():
+        parser.error(f"--variants espera ID=URL, sem repetir, com ID entre {', '.join(VARIANTS)}")
+    if variants and (args.mode != "http" or args.tier != "accelerated" or args.all_impls):
+        parser.error("--variants só vale com --mode http, no tier accelerated e sem --all-impls")
 
     arena = load_arena_toml(args.arena_toml)
     try:
@@ -1658,6 +1699,7 @@ def main() -> int:
             cpp_url=args.cpp_url,
             python_url=args.python_url,
             extra_engines=args.extra_engines,
+            variants=variants,
         )
     except quality.ReferenceUnavailable as exc:
         print(f"ERRO: {exc}", file=sys.stderr)

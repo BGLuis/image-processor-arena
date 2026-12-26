@@ -82,7 +82,7 @@ export default function PodiumSection() {
             </h2>
           </div>
           <p className="text-xs text-[var(--arena-text-secondary)] mt-1">
-            Score = média geométrica do tempo relativo à melhor implementação por tarefa. 1,00× = venceu todas. Quem não cobre todas as tarefas fica depois dos demais.
+            Score = média geométrica do tempo relativo à melhor implementação por tarefa. 1,00× = venceu todas. O pódio usa a melhor variante de cada linguagem. Quem não cobre todas as tarefas fica depois dos demais.
           </p>
         </div>
 
@@ -124,7 +124,7 @@ export default function PodiumSection() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3.5 content-start">
-          {implementations.slice(0, PLACES.length).map((impl, i) => {
+          {variantsByLang.slice(0, PLACES.length).map(([, [impl]], i) => {
             const place = PLACES[i];
             const { color, label } = languageOf(impl.language);
             return (
@@ -212,7 +212,7 @@ export default function PodiumSection() {
                           {label}
                         </span>
                         <span className="text-[11px] text-[var(--arena-text-secondary)] shrink-0">
-                          (melhor: #{best.rank} · {best.toolchain})
+                          (melhor: #{best.rank} · {best.lib})
                         </span>
                       </div>
                       <span className="font-bold text-[var(--arena-text-primary)]">

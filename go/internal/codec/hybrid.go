@@ -62,6 +62,33 @@ static int arena_tj_decompress(const unsigned char *jpeg_buf, unsigned long jpeg
     return 0;
 }
 
+// WebPEncodeLosslessRGBA apaga a cor dos pixels transparentes; só WebPEncode com `exact` preserva todos os bytes.
+static size_t arena_webp_encode_exact(const unsigned char *rgba, int width, int height, int stride,
+                                      unsigned char **out_buf) {
+    WebPConfig config;
+    WebPPicture pic;
+    WebPMemoryWriter writer;
+    if (!WebPConfigInit(&config) || !WebPPictureInit(&pic)) return 0;
+    config.lossless = 1;
+    config.quality = 70;
+    config.exact = 1;
+    pic.use_argb = 1;
+    pic.width = width;
+    pic.height = height;
+    WebPMemoryWriterInit(&writer);
+    pic.writer = WebPMemoryWrite;
+    pic.custom_ptr = &writer;
+
+    int ok = WebPPictureImportRGBA(&pic, rgba, stride) && WebPEncode(&config, &pic);
+    WebPPictureFree(&pic);
+    if (!ok) {
+        WebPMemoryWriterClear(&writer);
+        return 0;
+    }
+    *out_buf = writer.mem;
+    return writer.size;
+}
+
 static size_t arena_webp_encode(const unsigned char *src, int width, int height, int stride,
                                 int depth, int lossless, float quality, unsigned char **out_buf) {
     if (depth == 3) {
@@ -72,7 +99,7 @@ static size_t arena_webp_encode(const unsigned char *src, int width, int height,
         }
     } else {
         if (lossless) {
-            return WebPEncodeLosslessRGBA(src, width, height, stride, out_buf);
+            return arena_webp_encode_exact(src, width, height, stride, out_buf);
         } else {
             return WebPEncodeRGBA(src, width, height, stride, quality, out_buf);
         }

@@ -15,6 +15,7 @@ export default function LeaderboardTable() {
     toggleDuelSelection,
     metadata,
     languageOf,
+    implLabel,
     taskCount
   } = useData();
 
@@ -89,7 +90,7 @@ export default function LeaderboardTable() {
   const scale = buildLogScale(implementations);
   const slotLabel = (implId: string) => {
     const impl = implementations.find(i => i.impl_id === implId);
-    return impl ? languageOf(impl.language).label : '–';
+    return impl ? implLabel(impl) : '–';
   };
 
   const renderRow = (item: ImplementationSummary) => {

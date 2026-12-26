@@ -52,7 +52,7 @@ jobs:
         with:
           name: ${{ inputs.id }}-bin
           path: |
-            ${{ inputs.bin_dir }}/arena-server
+            ${{ inputs.bin_dir }}/arena-server*
             ${{ inputs.bin_dir }}/arena-batch
           if-no-files-found: error
           retention-days: 1

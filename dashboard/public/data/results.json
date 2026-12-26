@@ -10,7 +10,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 14.575,
     "p25": 14.496,
@@ -18,7 +18,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.23,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 1,
@@ -39,7 +39,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.09,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 1,
@@ -52,7 +52,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 11.867,
     "p25": 11.492,
@@ -60,7 +60,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 1,
@@ -73,7 +73,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 1806.039,
     "p25": 1800.792,
@@ -81,7 +81,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 152.19,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 2,
@@ -94,7 +94,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 14.161,
     "p25": 13.961,
@@ -102,7 +102,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.37,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 2,
@@ -123,7 +123,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.12,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 2,
@@ -136,7 +136,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 10.31,
     "p25": 9.862,
@@ -144,7 +144,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 2,
@@ -157,7 +157,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 1765.193,
     "p25": 1762.376,
@@ -165,7 +165,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 171.21,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 3,
@@ -178,7 +178,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 14.452,
     "p25": 14.209,
@@ -186,7 +186,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.46,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 3,
@@ -207,7 +207,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.17,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 3,
@@ -220,7 +220,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 9.898,
     "p25": 9.864,
@@ -228,7 +228,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 3,
@@ -241,7 +241,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 1758.676,
     "p25": 1754.46,
@@ -249,7 +249,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 177.68,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 4,
@@ -262,7 +262,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 14.612,
     "p25": 14.378,
@@ -270,7 +270,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.42,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 4,
@@ -291,7 +291,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.16,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 4,
@@ -304,7 +304,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 10.276,
     "p25": 10.166,
@@ -312,7 +312,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 4,
@@ -325,7 +325,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 1596.808,
     "p25": 1594.542,
@@ -333,7 +333,7 @@
     "bytes": 0,
     "psnr_db": null,
     "rel_time": 155.4,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 5,
@@ -346,7 +346,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 13.625,
     "p25": 13.533,
@@ -354,7 +354,7 @@
     "bytes": 171296,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 5,
@@ -375,7 +375,7 @@
     "bytes": 167611,
     "psnr_db": null,
     "rel_time": 4.0,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 5,
@@ -388,7 +388,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 53.012,
     "p25": 52.947,
@@ -396,7 +396,7 @@
     "bytes": 165886,
     "psnr_db": null,
     "rel_time": 3.89,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 5,
@@ -409,7 +409,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 55.6,
     "p25": 55.5,
@@ -417,7 +417,7 @@
     "bytes": 165808,
     "psnr_db": null,
     "rel_time": 4.08,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 6,
@@ -430,7 +430,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 4.377,
     "p25": 4.295,
@@ -438,7 +438,7 @@
     "bytes": 7687,
     "psnr_db": null,
     "rel_time": 2.67,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 6,
@@ -459,7 +459,7 @@
     "bytes": 3804,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 6,
@@ -472,7 +472,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 4.449,
     "p25": 4.442,
@@ -480,7 +480,7 @@
     "bytes": 4008,
     "psnr_db": null,
     "rel_time": 2.72,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 6,
@@ -493,7 +493,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 4.195,
     "p25": 4.178,
@@ -501,7 +501,7 @@
     "bytes": 4008,
     "psnr_db": null,
     "rel_time": 2.56,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 7,
@@ -514,7 +514,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 6.212,
     "p25": 6.093,
@@ -522,7 +522,7 @@
     "bytes": 8910,
     "psnr_db": null,
     "rel_time": 3.04,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 7,
@@ -543,7 +543,7 @@
     "bytes": 5517,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 7,
@@ -556,7 +556,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 4.914,
     "p25": 4.884,
@@ -564,7 +564,7 @@
     "bytes": 6119,
     "psnr_db": null,
     "rel_time": 2.4,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 7,
@@ -577,7 +577,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 5.26,
     "p25": 5.236,
@@ -585,7 +585,7 @@
     "bytes": 6119,
     "psnr_db": null,
     "rel_time": 2.57,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 8,
@@ -598,7 +598,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 5.922,
     "p25": 5.819,
@@ -606,7 +606,7 @@
     "bytes": 14825,
     "psnr_db": null,
     "rel_time": 1.69,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 8,
@@ -627,7 +627,7 @@
     "bytes": 10690,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 8,
@@ -640,7 +640,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 7.49,
     "p25": 7.477,
@@ -648,7 +648,7 @@
     "bytes": 10674,
     "psnr_db": null,
     "rel_time": 2.13,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 8,
@@ -661,7 +661,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 6.842,
     "p25": 6.814,
@@ -669,7 +669,7 @@
     "bytes": 10661,
     "psnr_db": null,
     "rel_time": 1.95,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 9,
@@ -682,7 +682,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 5.043,
     "p25": 4.971,
@@ -690,7 +690,7 @@
     "bytes": 18501,
     "psnr_db": 38.45,
     "rel_time": 10.16,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 9,
@@ -711,7 +711,7 @@
     "bytes": 18575,
     "psnr_db": 38.18,
     "rel_time": 3.43,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 9,
@@ -724,7 +724,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 0.496,
     "p25": 0.482,
@@ -732,7 +732,7 @@
     "bytes": 18521,
     "psnr_db": 38.42,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 9,
@@ -745,7 +745,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 0.7,
     "p25": 0.694,
@@ -753,7 +753,7 @@
     "bytes": 18521,
     "psnr_db": 38.46,
     "rel_time": 1.41,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 10,
@@ -766,7 +766,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 4.556,
     "p25": 4.438,
@@ -774,7 +774,7 @@
     "bytes": 55900,
     "psnr_db": 30.69,
     "rel_time": 7.55,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 10,
@@ -795,7 +795,7 @@
     "bytes": 56551,
     "psnr_db": 29.82,
     "rel_time": 3.13,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 10,
@@ -808,7 +808,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 0.603,
     "p25": 0.593,
@@ -816,7 +816,7 @@
     "bytes": 55977,
     "psnr_db": 30.68,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 10,
@@ -829,7 +829,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 0.807,
     "p25": 0.801,
@@ -837,7 +837,7 @@
     "bytes": 56041,
     "psnr_db": 30.68,
     "rel_time": 1.34,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 11,
@@ -850,7 +850,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 3.302,
     "p25": 3.277,
@@ -858,7 +858,7 @@
     "bytes": 16992,
     "psnr_db": 31.19,
     "rel_time": 7.34,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 11,
@@ -879,7 +879,7 @@
     "bytes": 17470,
     "psnr_db": 31.01,
     "rel_time": 3.68,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 11,
@@ -892,7 +892,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 0.45,
     "p25": 0.44,
@@ -900,7 +900,7 @@
     "bytes": 17019,
     "psnr_db": 31.2,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 11,
@@ -913,7 +913,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 0.651,
     "p25": 0.634,
@@ -921,7 +921,7 @@
     "bytes": 17024,
     "psnr_db": 31.19,
     "rel_time": 1.45,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 12,
@@ -934,7 +934,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 34.429,
     "p25": 34.341,
@@ -942,7 +942,7 @@
     "bytes": 11456,
     "psnr_db": 37.96,
     "rel_time": 5.54,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 12,
@@ -963,7 +963,7 @@
     "bytes": 9438,
     "psnr_db": 38.89,
     "rel_time": 2.52,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 12,
@@ -976,7 +976,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 6.273,
     "p25": 6.254,
@@ -984,7 +984,7 @@
     "bytes": 9378,
     "psnr_db": 38.65,
     "rel_time": 1.01,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 12,
@@ -997,7 +997,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 6.21,
     "p25": 6.161,
@@ -1005,7 +1005,7 @@
     "bytes": 9378,
     "psnr_db": 38.65,
     "rel_time": 1.0,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 13,
@@ -1018,7 +1018,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 74.047,
     "p25": 72.676,
@@ -1026,7 +1026,7 @@
     "bytes": 146160,
     "psnr_db": null,
     "rel_time": 31.19,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 13,
@@ -1047,7 +1047,7 @@
     "bytes": 172622,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 13,
@@ -1060,7 +1060,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 126.036,
     "p25": 125.856,
@@ -1068,7 +1068,7 @@
     "bytes": 113884,
     "psnr_db": null,
     "rel_time": 53.09,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 13,
@@ -1081,7 +1081,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 140.171,
     "p25": 139.314,
@@ -1089,7 +1089,7 @@
     "bytes": 113474,
     "psnr_db": null,
     "rel_time": 59.05,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 14,
@@ -1102,7 +1102,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 38.937,
     "p25": 38.694,
@@ -1110,7 +1110,7 @@
     "bytes": 23106,
     "psnr_db": 32.17,
     "rel_time": 5.65,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 14,
@@ -1131,7 +1131,7 @@
     "bytes": 15082,
     "psnr_db": 32.45,
     "rel_time": 2.29,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 14,
@@ -1144,7 +1144,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 7.017,
     "p25": 7.009,
@@ -1152,7 +1152,7 @@
     "bytes": 15660,
     "psnr_db": 32.34,
     "rel_time": 1.02,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 14,
@@ -1165,7 +1165,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 6.894,
     "p25": 6.862,
@@ -1173,7 +1173,7 @@
     "bytes": 15660,
     "psnr_db": 32.34,
     "rel_time": 1.0,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 15,
@@ -1186,7 +1186,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 61.362,
     "p25": 61.249,
@@ -1194,7 +1194,7 @@
     "bytes": 1324,
     "psnr_db": null,
     "rel_time": 82.51,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 15,
@@ -1215,7 +1215,7 @@
     "bytes": 2866,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 15,
@@ -1228,7 +1228,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 4.754,
     "p25": 4.729,
@@ -1236,7 +1236,7 @@
     "bytes": 770,
     "psnr_db": null,
     "rel_time": 6.39,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 15,
@@ -1249,7 +1249,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 4.783,
     "p25": 4.77,
@@ -1257,7 +1257,7 @@
     "bytes": 756,
     "psnr_db": null,
     "rel_time": 6.43,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 16,
@@ -1270,7 +1270,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 33.202,
     "p25": 33.155,
@@ -1312,7 +1312,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 5.622,
     "p25": 5.597,
@@ -1333,7 +1333,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 5.575,
     "p25": 5.525,
@@ -1354,7 +1354,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 61.833,
     "p25": 61.299,
@@ -1362,7 +1362,7 @@
     "bytes": 2584,
     "psnr_db": null,
     "rel_time": 78.38,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 17,
@@ -1383,7 +1383,7 @@
     "bytes": 12226,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 17,
@@ -1396,7 +1396,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 9.009,
     "p25": 8.985,
@@ -1404,7 +1404,7 @@
     "bytes": 1992,
     "psnr_db": null,
     "rel_time": 11.42,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 17,
@@ -1417,7 +1417,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 9.528,
     "p25": 9.5,
@@ -1425,7 +1425,7 @@
     "bytes": 2012,
     "psnr_db": null,
     "rel_time": 12.08,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 18,
@@ -1438,7 +1438,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 44.481,
     "p25": 44.193,
@@ -1446,7 +1446,7 @@
     "bytes": 18670,
     "psnr_db": 30.68,
     "rel_time": 3.78,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 18,
@@ -1467,7 +1467,7 @@
     "bytes": 9276,
     "psnr_db": 30.86,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 18,
@@ -1480,7 +1480,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 28.94,
     "p25": 28.884,
@@ -1488,7 +1488,7 @@
     "bytes": 8790,
     "psnr_db": 30.8,
     "rel_time": 2.46,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 18,
@@ -1501,7 +1501,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 29.717,
     "p25": 29.654,
@@ -1509,7 +1509,7 @@
     "bytes": 8740,
     "psnr_db": 30.8,
     "rel_time": 2.52,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 19,
@@ -1522,7 +1522,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 59.877,
     "p25": 59.489,
@@ -1530,7 +1530,7 @@
     "bytes": 7922,
     "psnr_db": null,
     "rel_time": 76.2,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 19,
@@ -1551,7 +1551,7 @@
     "bytes": 9910,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 19,
@@ -1564,7 +1564,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 58.132,
     "p25": 58.069,
@@ -1572,7 +1572,7 @@
     "bytes": 5616,
     "psnr_db": null,
     "rel_time": 73.98,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 19,
@@ -1585,7 +1585,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 64.061,
     "p25": 63.835,
@@ -1593,7 +1593,7 @@
     "bytes": 5564,
     "psnr_db": null,
     "rel_time": 81.53,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 20,
@@ -1606,7 +1606,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 50.918,
     "p25": 50.818,
@@ -1614,7 +1614,7 @@
     "bytes": 10788,
     "psnr_db": 41.48,
     "rel_time": 1.7,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 20,
@@ -1635,7 +1635,7 @@
     "bytes": 14379,
     "psnr_db": 46.73,
     "rel_time": 8.63,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 20,
@@ -1648,7 +1648,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 29.891,
     "p25": 29.7,
@@ -1656,7 +1656,7 @@
     "bytes": 9265,
     "psnr_db": 41.42,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 20,
@@ -1669,7 +1669,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 50.08,
     "p25": 49.706,
@@ -1677,7 +1677,7 @@
     "bytes": 12673,
     "psnr_db": 41.93,
     "rel_time": 1.68,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 21,
@@ -1690,7 +1690,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 77.099,
     "p25": 76.819,
@@ -1698,7 +1698,7 @@
     "bytes": 38247,
     "psnr_db": 33.06,
     "rel_time": 1.0,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 21,
@@ -1719,7 +1719,7 @@
     "bytes": 27173,
     "psnr_db": 45.28,
     "rel_time": 3.51,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 21,
@@ -1732,7 +1732,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 165.303,
     "p25": 164.581,
@@ -1740,7 +1740,7 @@
     "bytes": 2529,
     "psnr_db": 33.48,
     "rel_time": 2.14,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 21,
@@ -1753,7 +1753,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 99.833,
     "p25": 99.708,
@@ -1761,7 +1761,7 @@
     "bytes": 2661,
     "psnr_db": 33.45,
     "rel_time": 1.29,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 22,
@@ -1774,7 +1774,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 43.216,
     "p25": 42.782,
@@ -1782,7 +1782,7 @@
     "bytes": 11961,
     "psnr_db": 38.25,
     "rel_time": 8.46,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 22,
@@ -1803,7 +1803,7 @@
     "bytes": 10765,
     "psnr_db": 39.41,
     "rel_time": 2.04,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 22,
@@ -1816,7 +1816,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 5.107,
     "p25": 5.077,
@@ -1824,7 +1824,7 @@
     "bytes": 10459,
     "psnr_db": 37.99,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 22,
@@ -1837,7 +1837,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 5.698,
     "p25": 5.665,
@@ -1845,7 +1845,7 @@
     "bytes": 10828,
     "psnr_db": 38.3,
     "rel_time": 1.12,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 23,
@@ -1858,7 +1858,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 179.541,
     "p25": 178.353,
@@ -1900,7 +1900,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 18.552,
     "p25": 18.166,
@@ -1921,7 +1921,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 17.973,
     "p25": 17.072,
@@ -1942,7 +1942,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 64.833,
     "p25": 63.577,
@@ -1950,7 +1950,7 @@
     "bytes": 30793,
     "psnr_db": 31.83,
     "rel_time": 8.48,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 24,
@@ -1971,7 +1971,7 @@
     "bytes": 33987,
     "psnr_db": 31.85,
     "rel_time": 2.24,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 24,
@@ -1984,7 +1984,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 7.645,
     "p25": 7.447,
@@ -1992,7 +1992,7 @@
     "bytes": 31432,
     "psnr_db": 31.67,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 24,
@@ -2005,7 +2005,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 8.111,
     "p25": 8.052,
@@ -2013,7 +2013,7 @@
     "bytes": 32023,
     "psnr_db": 31.77,
     "rel_time": 1.06,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 25,
@@ -2026,7 +2026,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 137.809,
     "p25": 136.916,
@@ -2034,7 +2034,7 @@
     "bytes": 4522,
     "psnr_db": null,
     "rel_time": 8.62,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 25,
@@ -2055,7 +2055,7 @@
     "bytes": 6998,
     "psnr_db": null,
     "rel_time": 1.28,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 25,
@@ -2068,7 +2068,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 15.994,
     "p25": 15.152,
@@ -2076,7 +2076,7 @@
     "bytes": 11612,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 25,
@@ -2089,7 +2089,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 18.693,
     "p25": 18.501,
@@ -2097,7 +2097,7 @@
     "bytes": 5641,
     "psnr_db": null,
     "rel_time": 1.17,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 26,
@@ -2110,7 +2110,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 5.663,
     "p25": 5.618,
@@ -2118,7 +2118,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 3.31,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 26,
@@ -2139,7 +2139,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 26,
@@ -2152,7 +2152,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 3.511,
     "p25": 3.485,
@@ -2160,7 +2160,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 2.05,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 26,
@@ -2173,7 +2173,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 3.817,
     "p25": 3.811,
@@ -2181,7 +2181,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 2.23,
-    "winner": "rust"
+    "winner": "rust:accelerated:stable:padrao"
   },
   {
     "task_id": 27,
@@ -2194,7 +2194,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 3.202,
     "p25": 3.096,
@@ -2202,7 +2202,7 @@
     "bytes": 786495,
     "psnr_db": 46.87,
     "rel_time": 4.92,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 27,
@@ -2223,7 +2223,7 @@
     "bytes": 786495,
     "psnr_db": 55.53,
     "rel_time": 1.12,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 27,
@@ -2236,7 +2236,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 0.651,
     "p25": 0.58,
@@ -2244,7 +2244,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 27,
@@ -2257,7 +2257,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 1.119,
     "p25": 1.113,
@@ -2265,7 +2265,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.72,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 28,
@@ -2278,7 +2278,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 13.698,
     "p25": 13.557,
@@ -2286,7 +2286,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 9.98,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 28,
@@ -2307,7 +2307,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.71,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 28,
@@ -2320,7 +2320,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 1.373,
     "p25": 1.366,
@@ -2328,7 +2328,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 28,
@@ -2341,7 +2341,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 1.835,
     "p25": 1.808,
@@ -2349,7 +2349,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.34,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 29,
@@ -2362,7 +2362,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 3.603,
     "p25": 3.499,
@@ -2370,7 +2370,7 @@
     "bytes": 786495,
     "psnr_db": 53.91,
     "rel_time": 2.14,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 29,
@@ -2391,7 +2391,7 @@
     "bytes": 786495,
     "psnr_db": 53.91,
     "rel_time": 5.55,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 29,
@@ -2404,7 +2404,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 1.686,
     "p25": 1.644,
@@ -2412,7 +2412,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 29,
@@ -2425,7 +2425,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 2.175,
     "p25": 2.161,
@@ -2433,7 +2433,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.29,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 30,
@@ -2446,7 +2446,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 8.041,
     "p25": 7.443,
@@ -2454,7 +2454,7 @@
     "bytes": 786495,
     "psnr_db": 54.24,
     "rel_time": 2.14,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 30,
@@ -2475,7 +2475,7 @@
     "bytes": 786495,
     "psnr_db": 54.23,
     "rel_time": 4.2,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 30,
@@ -2488,7 +2488,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 4.27,
     "p25": 4.242,
@@ -2496,7 +2496,7 @@
     "bytes": 786495,
     "psnr_db": 54.24,
     "rel_time": 1.14,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 30,
@@ -2509,7 +2509,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 3.759,
     "p25": 3.675,
@@ -2517,7 +2517,7 @@
     "bytes": 786495,
     "psnr_db": null,
     "rel_time": 1.0,
-    "winner": "python"
+    "winner": "python:hybrid:stable:padrao"
   },
   {
     "task_id": 31,
@@ -2530,7 +2530,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 40.292,
     "p25": 39.91,
@@ -2538,7 +2538,7 @@
     "bytes": 11456,
     "psnr_db": 37.96,
     "rel_time": 4.1,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 31,
@@ -2559,7 +2559,7 @@
     "bytes": 9438,
     "psnr_db": 38.89,
     "rel_time": 1.77,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 31,
@@ -2572,7 +2572,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 9.838,
     "p25": 9.824,
@@ -2580,7 +2580,7 @@
     "bytes": 9378,
     "psnr_db": 38.65,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 31,
@@ -2593,7 +2593,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 10.084,
     "p25": 10.055,
@@ -2601,7 +2601,7 @@
     "bytes": 9378,
     "psnr_db": 38.65,
     "rel_time": 1.03,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 32,
@@ -2614,7 +2614,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 57.57,
     "p25": 57.002,
@@ -2622,7 +2622,7 @@
     "bytes": 10788,
     "psnr_db": 41.48,
     "rel_time": 1.77,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 32,
@@ -2643,7 +2643,7 @@
     "bytes": 14379,
     "psnr_db": 46.73,
     "rel_time": 7.9,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 32,
@@ -2656,7 +2656,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 32.568,
     "p25": 32.488,
@@ -2664,7 +2664,7 @@
     "bytes": 9265,
     "psnr_db": 41.42,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 32,
@@ -2677,7 +2677,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 50.782,
     "p25": 50.193,
@@ -2685,7 +2685,7 @@
     "bytes": 12673,
     "psnr_db": 41.93,
     "rel_time": 1.56,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 33,
@@ -2698,7 +2698,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 38.613,
     "p25": 38.421,
@@ -2706,7 +2706,7 @@
     "bytes": 12624,
     "psnr_db": 38.96,
     "rel_time": 5.35,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 33,
@@ -2727,7 +2727,7 @@
     "bytes": 9842,
     "psnr_db": 39.7,
     "rel_time": 2.31,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 33,
@@ -2740,7 +2740,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 7.22,
     "p25": 7.097,
@@ -2748,7 +2748,7 @@
     "bytes": 9798,
     "psnr_db": 39.44,
     "rel_time": 1.0,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 33,
@@ -2761,7 +2761,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 7.483,
     "p25": 7.405,
@@ -2769,7 +2769,7 @@
     "bytes": 9798,
     "psnr_db": 39.44,
     "rel_time": 1.04,
-    "winner": "cpp"
+    "winner": "cpp:hybrid:stable:padrao"
   },
   {
     "task_id": 34,
@@ -2782,7 +2782,7 @@
     "language": "go",
     "tier": "accelerated",
     "toolchain": "1.27",
-    "lib": "padrão",
+    "lib": "PGO",
     "impl_id": "go:accelerated:stable:padrao",
     "codec_median_ms": 22.767,
     "p25": 22.388,
@@ -2790,7 +2790,7 @@
     "bytes": 178784,
     "psnr_db": 54.24,
     "rel_time": 1.0,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 34,
@@ -2811,7 +2811,7 @@
     "bytes": 175387,
     "psnr_db": 54.23,
     "rel_time": 3.14,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 34,
@@ -2824,7 +2824,7 @@
     "language": "cpp",
     "tier": "hybrid",
     "toolchain": "C++20",
-    "lib": "padrão",
+    "lib": "GCC",
     "impl_id": "cpp:hybrid:stable:padrao",
     "codec_median_ms": 58.691,
     "p25": 58.655,
@@ -2832,7 +2832,7 @@
     "bytes": 173244,
     "psnr_db": 54.24,
     "rel_time": 2.58,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   },
   {
     "task_id": 34,
@@ -2845,7 +2845,7 @@
     "language": "python",
     "tier": "hybrid",
     "toolchain": "3.12.16",
-    "lib": "padrão",
+    "lib": "Pillow",
     "impl_id": "python:hybrid:stable:padrao",
     "codec_median_ms": 79.801,
     "p25": 79.709,
@@ -2853,6 +2853,6 @@
     "bytes": 227135,
     "psnr_db": null,
     "rel_time": 3.51,
-    "winner": "go"
+    "winner": "go:accelerated:stable:padrao"
   }
 ]
