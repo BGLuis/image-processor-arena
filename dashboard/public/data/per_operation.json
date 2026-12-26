@@ -5,7 +5,7 @@
     "go_wins": 0,
     "rust_wins": 4,
     "ties": 0,
-    "geomean_go_over_rust": 1.1905161861809017
+    "geomean_go_over_rust": 1.113171625544269
   },
   {
     "op": "encode",
@@ -13,7 +13,7 @@
     "go_wins": 3,
     "rust_wins": 18,
     "ties": 0,
-    "geomean_go_over_rust": 3.5219870206239268
+    "geomean_go_over_rust": 3.8503042843061652
   },
   {
     "op": "decode",
@@ -21,7 +21,7 @@
     "go_wins": 2,
     "rust_wins": 3,
     "ties": 0,
-    "geomean_go_over_rust": 1.390634253513667
+    "geomean_go_over_rust": 1.827869764439975
   },
   {
     "op": "transcode",
@@ -29,7 +29,7 @@
     "go_wins": 2,
     "rust_wins": 2,
     "ties": 0,
-    "geomean_go_over_rust": 0.55630199455549
+    "geomean_go_over_rust": 0.7614988166352362
   },
   {
     "op": "total",
@@ -37,6 +37,6 @@
     "go_wins": 7,
     "rust_wins": 27,
     "ties": 0,
-    "geomean_go_over_rust": 2.1763520518022283
+    "geomean_go_over_rust": 2.4643778006871466
   }
 ]
