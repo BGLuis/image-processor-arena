@@ -8,8 +8,18 @@ em dashboard/public/data/.
 """
 
 import json
+import math
 import os
+import re
 import sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def toolchain_version(path, pattern):
+    with open(os.path.join(REPO_ROOT, path), encoding="utf-8") as f:
+        return re.search(pattern, f.read(), re.MULTILINE).group(1)
+
 
 def prepare_data(results_file="results/benchmark_results.json", output_dir="dashboard/public/data"):
     if not os.path.exists(results_file):
@@ -25,6 +35,9 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
     per_operation = data.get("per_operation", [])
     raw_results = data.get("results", [])
     equal_quality = data.get("equal_quality", [])
+
+    go_version = toolchain_version("go/go.mod", r"^go (\S+)")
+    rust_version = toolchain_version("rust-toolchain.toml", r'^channel = "([^"]+)"')
 
     flat_results = []
     for idx, r in enumerate(raw_results):
@@ -136,7 +149,7 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
             "mp": mp,
             "language": "rust",
             "tier": "accelerated",
-            "toolchain": "stable 1.90",
+            "toolchain": rust_version,
             "lib": "padrão",
             "impl_id": "rust:accelerated:stable:padrao",
             "codec_median_ms": round(rust_median, 3) if rust_median else 0.0,
@@ -158,9 +171,9 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
             "mp": mp,
             "language": "go",
             "tier": "accelerated",
-            "toolchain": "1.25",
+            "toolchain": go_version,
             "lib": "padrão",
-            "impl_id": "go:accelerated:1.25:padrao",
+            "impl_id": "go:accelerated:stable:padrao",
             "codec_median_ms": round(go_median, 3) if go_median else 0.0,
             "p25": round(go_p25, 3) if isinstance(go_p25, (int, float)) else round(go_median, 3),
             "p75": round(go_p75, 3) if isinstance(go_p75, (int, float)) else round(go_median, 3),
@@ -203,6 +216,9 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
     modes = sorted(list(set(r["mode"] for r in flat_results if r["mode"])))
     images = sorted(list(set(r["image"] for r in flat_results if r["image"])))
 
+    speedups = [r["speedup_factor"] for r in flat_results if r["speedup_factor"]]
+    global_geomean = round(math.exp(sum(map(math.log, speedups)) / len(speedups)), 2) if speedups else None
+
     full_metadata = {
         "summary": {
             "total_tasks": total_tasks,
@@ -212,7 +228,7 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
             "rust_win_percentage": round((rust_wins / total_tasks) * 100, 1) if total_tasks else 0,
             "go_win_percentage": round((go_wins / total_tasks) * 100, 1) if total_tasks else 0,
             "ties_percentage": round((ties / total_tasks) * 100, 1) if total_tasks else 0,
-            "global_geomean": 2.67,  # Rust 2.67x mais rápido reportado no PODIUM
+            "global_geomean": global_geomean,  # tempo do Go ÷ tempo do Rust
         },
         "filters_options": {
             "formats": formats,
@@ -222,6 +238,7 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
         },
         "environment": metadata.get("environment", {}),
         "collected_at": metadata.get("collected_at", ""),
+        "iterations": metadata.get("iterations"),
         "mode": metadata.get("mode", "http"),
         "primary_metric": metadata.get("primary_metric", "codec_ms"),
         "notes": metadata.get("notes", []),

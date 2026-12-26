@@ -181,11 +181,20 @@ jobs:
       cpp_id: ${{ fromJSON(needs.plan.outputs.arena_cpp).id }}
       cpp_bin_dir: ${{ fromJSON(needs.plan.outputs.arena_cpp).bin_dir }}
 
+  # O agendado diário fica de fora: sem mudança de código, só publicaria o ruído do runner.
+  publish:
+    name: "Publish"
+    needs: arena
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    permissions:
+      contents: write  # commit dos resultados na main
+    uses: ./.github/workflows/_publish.yml
+
   # Único check obrigatório: jobs ignorados pelo plano contam como sucesso.
   ci-ok:
     name: "CI OK"
     if: always()
-    needs: [plan, purity-guard, go, rust, cpp, python, docker, harness, arena]
+    needs: [plan, purity-guard, go, rust, cpp, python, docker, harness, arena, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

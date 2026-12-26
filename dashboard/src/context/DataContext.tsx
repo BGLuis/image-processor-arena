@@ -63,7 +63,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   
   const [filters, setFilters] = useState<FilterState>(initialFilters);
   const [duelImplA, setDuelImplA] = useState<string>('rust:accelerated:stable:padrao');
-  const [duelImplB, setDuelImplB] = useState<string>('go:accelerated:1.25:padrao');
+  const [duelImplB, setDuelImplB] = useState<string>('go:accelerated:stable:padrao');
 
   const [activeSql, setActiveSql] = useState<string>('SELECT * FROM results ORDER BY rank, task');
   const [queryLatencyMs, setQueryLatencyMs] = useState<number>(3.1);
@@ -374,7 +374,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
             op,
             language: best?.language || 'rust',
             tier: best?.tier || 'accelerated',
-            toolchain: best?.toolchain || 'stable 1.90',
+            toolchain: best?.toolchain || 'stable',
             lib: best?.lib || 'padrão',
             score: 1.00
           };

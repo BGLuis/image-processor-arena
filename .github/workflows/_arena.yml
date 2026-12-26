@@ -165,7 +165,11 @@ jobs:
             fi
           done
 
+      # Fora de PR o resultado é publicado (_publish.yml), então vale medir mais vezes.
       - name: Run HTTP Arena Benchmark Suite
+        env:
+          ITERATIONS: ${{ github.event_name == 'pull_request' && '5' || '10' }}
+          WARMUP: ${{ github.event_name == 'pull_request' && '1' || '3' }}
         run: |
           mkdir -p results/ci
           python3 harness/benchmark_arena.py \
@@ -173,8 +177,8 @@ jobs:
             --go-url http://localhost:8080/run \
             --rust-url http://localhost:8081/run \
             --extra-engines cpp python \
-            --iterations 5 \
-            --warmup 1 \
+            --iterations "${ITERATIONS}" \
+            --warmup "${WARMUP}" \
             --output-dir results/ci
 
       - name: Publish Podium to Job Summary

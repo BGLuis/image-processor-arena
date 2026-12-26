@@ -46,7 +46,7 @@ C++ e Python também têm engines com o mesmo contrato, medidos nas mesmas taref
 - **Confiabilidade e Verificação**:
   - Validação cruzada formal contra gabarito matemático em Python (`verify_cross.py`).
   - Nenhum tempo entra no pódio sem a saída ser validada: o harness decodifica cada resultado com um decoder de referência (Pillow com libjxl e libavif) e exige igualdade exata nos modos lossless e um PSNR mínimo nos lossy. Tarefa que falha aparece na seção "Falhas" do relatório e o script termina com código 1.
-  - Pódio e tabelas comparativas atualizados automaticamente em [`results/PODIUM.md`](results/PODIUM.md), com razão geométrica por operação, PSNR por tarefa lossy e comparação a qualidade equivalente para AVIF e JXL.
+  - Pódio e tabelas comparativas em [`results/PODIUM.md`](results/PODIUM.md), publicados pelo CI junto com os dados do dashboard a cada mudança de código na `main`, com razão geométrica por operação, PSNR por tarefa lossy e comparação a qualidade equivalente para AVIF e JXL.
 
 # 📋 Motivo
 Depois de inúmeras discussões sobre qual linguagem tem o melhor processamento de imagem (entre Go e Rust), desisti de apenas discutir e resolvi implementar um benchmark prático e rigoroso para isso. (OBS: sabemos que o resultado não depende apenas da velocidade bruta da linguagem, mas fundamentalmente da maturidade de cada ecossistema e das escolhas de implementação das bibliotecas e codecs utilizados).

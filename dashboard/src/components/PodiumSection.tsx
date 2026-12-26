@@ -15,13 +15,15 @@ const langDisplayNames: Record<string, string> = {
 };
 
 export default function PodiumSection() {
-  const { implementations, longResults } = useData();
+  const { implementations, longResults, metadata } = useData();
+  const summary = metadata?.summary;
+  const scoreOf = (language: string) => implementations.find(i => i.language === language)?.score;
 
   // Highlight 1: Leader
   const rank1 = implementations.find(i => i.rank === 1) || implementations[0] || {
     impl_id: 'rust:accelerated:stable:padrao',
     language: 'rust',
-    toolchain: 'stable 1.90',
+    toolchain: 'stable',
     lib: 'padrão',
     tier: 'accelerated',
     score: 1.23,
@@ -32,9 +34,9 @@ export default function PodiumSection() {
 
   // Highlight 2: Rank 2
   const rank2 = implementations.find(i => i.rank === 2) || implementations[1] || {
-    impl_id: 'go:accelerated:1.25:padrao',
+    impl_id: 'go:accelerated:stable:padrao',
     language: 'go',
-    toolchain: '1.25',
+    toolchain: 'stable',
     lib: 'padrão',
     tier: 'accelerated',
     score: 3.28,
@@ -348,7 +350,7 @@ export default function PodiumSection() {
             </div>
 
             <div className="mt-3 pt-2.5 border-t border-[var(--arena-border)]/60 text-[11px] font-mono text-[var(--arena-text-secondary)] flex items-center justify-between">
-              <span>{rank2.wins} vitórias · 1 empate</span>
+              <span>{rank2.wins} vitórias · {summary?.ties} empates</span>
               <span className="text-[var(--arena-text-primary)] font-semibold">{rank2.coverage}/34 tarefas</span>
             </div>
           </div>
@@ -460,10 +462,10 @@ export default function PodiumSection() {
                 <div>
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="font-semibold text-[#C9501C] dark:text-[#E0703A]">Rust (Memória Segura)</span>
-                    <span className="text-[#2E8B3E] dark:text-[#3DD68C] font-bold">26 vitórias (76,5%)</span>
+                    <span className="text-[#2E8B3E] dark:text-[#3DD68C] font-bold">{summary?.rust_wins} vitórias ({summary?.rust_win_percentage.toFixed(1).replace('.', ',')}%)</span>
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 text-xs font-mono">
-                    <span className="text-[var(--arena-text-secondary)]">Score: 1,23×</span>
+                    <span className="text-[var(--arena-text-secondary)]">Score: {formatScore(scoreOf('rust'), '–')}×</span>
                     <span className="text-[var(--arena-text-muted)]">·</span>
                     <span className="text-[var(--arena-text-primary)] font-bold">Zero segfaults</span>
                   </div>
@@ -478,10 +480,10 @@ export default function PodiumSection() {
                 <div>
                   <div className="flex items-center justify-between text-[11px] font-mono">
                     <span className="font-semibold text-[#0086A3] dark:text-[#25A3B5]">Go (CGO_ENABLED=0)</span>
-                    <span className="text-[#0086A3] dark:text-[#25A3B5] font-bold">7 vitórias + 1 empate</span>
+                    <span className="text-[#0086A3] dark:text-[#25A3B5] font-bold">{summary?.go_wins} vitórias + {summary?.ties} empates</span>
                   </div>
                   <div className="mt-1.5 flex items-center gap-2 text-xs font-mono">
-                    <span className="text-[var(--arena-text-secondary)]">Score: 3,28×</span>
+                    <span className="text-[var(--arena-text-secondary)]">Score: {formatScore(scoreOf('go'), '–')}×</span>
                     <span className="text-[var(--arena-text-muted)]">·</span>
                     <span className="text-[var(--arena-text-primary)] font-bold">Binário estático</span>
                   </div>
