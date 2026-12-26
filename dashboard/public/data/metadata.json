@@ -7,7 +7,7 @@
     "rust_win_percentage": 79.4,
     "go_win_percentage": 20.6,
     "ties_percentage": 0.0,
-    "global_geomean": 2.47
+    "global_geomean": 2.45
   },
   "languages": [
     {
@@ -65,7 +65,7 @@
     "python": "3.12.16",
     "reference_decoder": "Pillow 13.0.0 + pillow-jxl-plugin"
   },
-  "collected_at": "2026-12-26 11:51:34",
+  "collected_at": "2026-12-26 13:31:00",
   "iterations": 10,
   "mode": "http",
   "primary_metric": "codec_ms",

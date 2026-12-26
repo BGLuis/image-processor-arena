@@ -1,6 +1,6 @@
 # 📊 Scorecard de Maturidade: Ecossistemas Go Puro × Rust Puro
 
-**Data da Geração**: 2026-12-26 11:51:34  
+**Data da Geração**: 2026-12-26 13:31:00  
 **Tier Ativo**: `ACCELERATED`  
 **Metodologia**: Auditoria de contratos, inspeção de pureza e execução comparativa multi-biblioteca.
 
