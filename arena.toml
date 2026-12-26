@@ -54,12 +54,20 @@ avif_decode = "zenavif 0.1.6 / rav1d 1.1.0 (no asm)"
 jxl_encode = "jxl-encoder 0.3.1"
 jxl_decode = "jxl-oxide 0.12.6"
 
+# Versões da imagem docker/cpp.Dockerfile (Debian trixie); no host valem as do sistema.
 [codecs.cpp]
 png = "libpng 1.6 / lodepng (portable)"
-jpeg = "libturbojpeg 3.x"
+jpeg = "libturbojpeg 2.1.5"
 webp = "libwebp 1.5.0"
-avif = "pillow / dav1d"
-jxl = "libjxl 0.11.1"
+avif = "libavif 1.2.1 (libaom / dav1d)"
+jxl = "libjxl 0.11.2"
+
+[codecs.python]
+png = "pillow (padrão) / numpy + zlib / Python puro + zlib"
+jpeg = "pillow"
+webp = "pillow"
+avif = "pillow"
+jxl = "pillow-jxl-plugin"
 
 [operations.go]
 resize = ["golang.org/x/image/draw", "github.com/disintegration/imaging"]
@@ -149,6 +157,7 @@ max_pixels = 40000000
 server_go_port = 8080
 server_rust_port = 8081
 server_cpp_port = 8082
+server_python_port = 8083
 # Referência da máquina em que os resultados publicados foram coletados (16 CPUs lógicas). No Docker
 # o isolamento é configurável por ARENA_SERVER_CPUSET / ARENA_HARNESS_CPUSET (ver docker-compose.yml).
 cpuset_servers = "0-11"

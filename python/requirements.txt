@@ -1,0 +1,5 @@
+# Dependências do engine Python. Sem elas só `impl=pure` funciona (analyze e PNG).
+numpy>=2.0
+# Pillow 11.3+ traz AVIF (libavif) nos wheels; pillow-jxl-plugin traz libjxl.
+pillow>=11.3
+pillow-jxl-plugin>=1.3
