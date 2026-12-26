@@ -34,20 +34,46 @@ def toolchains(environment):
     }
 
 
+# O que distingue o engine principal das variantes da mesma linguagem (bench.VARIANTS).
+MAIN_LABELS = {"go": "PGO", "cpp": "GCC", "python": "Pillow"}
+
+
+def implementations(raw_results, engines):
+    """Engine principal e variantes medidas de cada linguagem, por chave do resultado."""
+    impls = {}
+    for lang in engines:
+        tier = "hybrid" if lang in bench.EXTRA_ENGINES else "accelerated"
+        impls[lang] = (f"{lang}:{tier}:stable:padrao", bench.Variant(lang, tier, MAIN_LABELS.get(lang, "padrão")))
+        for key, v in bench.VARIANTS.items():
+            if v.lang == lang and any(key in r for r in raw_results):
+                impls[key] = (f"{lang}:{v.tier}:stable:{key.removeprefix(lang + '-')}", v)
+    return impls
+
+
+def winner_key(times, impls):
+    """A implementação mais rápida, ou None se outra linguagem empata com ela. Variantes da mesma linguagem
+    não empatam entre si: quase iguais por natureza, elas anulariam todas as vitórias da linguagem."""
+    best = min(times, key=lambda k: times[k]["median"])
+    lang = impls[best][1].lang
+    tied = any(impls[k][1].lang != lang and bench.quartiles_overlap(times[best], t) for k, t in times.items())
+    return None if tied else best
+
+
 def long_rows(raw_results, engines, versions):
-    """Uma linha por tarefa e engine; `winner` é o engine mais rápido entre todos, ou "empate"."""
+    """Uma linha por tarefa e implementação; `winner` é o `impl_id` da mais rápida entre todas, ou "empate"."""
+    impls = implementations(raw_results, engines)
     rows = []
     for task_id, r in enumerate(raw_results, start=1):
-        measured = [e for e in engines if e in r and bench.was_measured(r[e])]
+        measured = [k for k in impls if k in r and bench.was_measured(r[k])]
         if not measured:
             continue
-        medians = {e: r[e][r["metric"]]["median"] for e in measured}
+        medians = {k: r[k][r["metric"]]["median"] for k in measured}
         best = min(medians.values())
-        winner = bench.fastest_engine(r, measured) or "empate"
-        for engine in measured:
-            data = r[engine]
+        winner = winner_key({k: r[k][r["metric"]] for k in measured}, impls)
+        for key in measured:
+            impl_id, variant = impls[key]
+            data = r[key]
             times = data[r["metric"]]
-            tier = "hybrid" if engine in bench.EXTRA_ENGINES else "accelerated"
             psnr = (data.get("quality") or {}).get("psnr_db")
             rows.append({
                 "task_id": task_id,
@@ -57,18 +83,18 @@ def long_rows(raw_results, engines, versions):
                 "mode": r["mode"],
                 "image": r["image"],
                 "mp": r["mp"],
-                "language": engine,
-                "tier": tier,
-                "toolchain": versions.get(engine, "–"),
-                "lib": "padrão",
-                "impl_id": f"{engine}:{tier}:stable:padrao",
+                "language": variant.lang,
+                "tier": variant.tier,
+                "toolchain": versions.get(variant.lang, "–"),
+                "lib": variant.label,
+                "impl_id": impl_id,
                 "codec_median_ms": round(times["median"], 3),
                 "p25": round(times["p25"], 3),
                 "p75": round(times["p75"], 3),
                 "bytes": data.get("out_bytes") or 0,
                 "psnr_db": round(psnr, 2) if isinstance(psnr, (int, float)) else None,
-                "rel_time": round(medians[engine] / best, 2) if best > 0 else 1.0,
-                "winner": winner,
+                "rel_time": round(medians[key] / best, 2) if best > 0 else 1.0,
+                "winner": impls[winner][0] if winner else "empate",
             })
     return rows
 
@@ -153,7 +179,7 @@ def prepare_data(results_file="results/benchmark_results.json", output_dir="dash
         }
         flat_results.append(flat_item)
 
-    # 1. Gerar results.json (formato longo: uma linha por tarefa e engine)
+    # 1. Gerar results.json (formato longo: uma linha por tarefa e implementação)
     long_results = long_rows(raw_results, engines, toolchains(metadata.get("environment", {})))
 
     long_results_path = os.path.join(output_dir, "results.json")

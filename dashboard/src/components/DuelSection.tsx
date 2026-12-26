@@ -12,7 +12,8 @@ export default function DuelSection() {
     duelImplB, 
     setDuelImplA, 
     setDuelImplB,
-    languageOf
+    languageOf,
+    implLabel
   } = useData();
 
   const [metricTab, setMetricTab] = useState<'speedup' | 'latency' | 'throughput' | 'bytes'>('speedup');
@@ -464,11 +465,11 @@ export default function DuelSection() {
             <div className="flex items-center gap-3 text-[11px] font-mono">
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C9501C] dark:bg-[#E0703A]" />
-                <span className="text-[var(--arena-text-secondary)]">A ({implA && languageOf(implA.language).label})</span>
+                <span className="text-[var(--arena-text-secondary)]">A ({implA && implLabel(implA)})</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0086A3] dark:bg-[#25A3B5]" />
-                <span className="text-[var(--arena-text-secondary)]">B ({implB && languageOf(implB.language).label})</span>
+                <span className="text-[var(--arena-text-secondary)]">B ({implB && implLabel(implB)})</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-2 rounded-xs bg-[#9A7B00]/25 border border-[#9A7B00]/40" />

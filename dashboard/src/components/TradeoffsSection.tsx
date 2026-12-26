@@ -5,7 +5,7 @@ import { Scale, CheckCircle2, AlertCircle, Info, Sparkles } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
 export default function TradeoffsSection() {
-  const { longResults, equalQuality, implementations, duelImplA, duelImplB, languageOf } = useData();
+  const { longResults, equalQuality, implementations, duelImplA, duelImplB, languageOf, implLabel } = useData();
 
   const [modeFilter, setModeFilter] = useState<'all' | 'lossy' | 'lossless'>('all');
   const [hoveredPoint, setHoveredPoint] = useState<any | null>(null);
@@ -64,7 +64,7 @@ export default function TradeoffsSection() {
   const paintOrder = [...scatterData].sort((a, b) => Number(isDuelist(a.impl_id)) - Number(isDuelist(b.impl_id)));
   const labelOfImpl = (implId: string) => {
     const impl = implementations.find(i => i.impl_id === implId);
-    return impl ? languageOf(impl.language).label : '–';
+    return impl ? implLabel(impl) : '–';
   };
   const otherCount = implementations.filter(i => !isDuelist(i.impl_id)).length;
 
