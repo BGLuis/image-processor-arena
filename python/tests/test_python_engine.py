@@ -5,12 +5,19 @@ test_python_engine.py - Testes de conformidade e contrato para os engines Python
 import io
 import json
 import os
+import socket
+import struct
 import sys
 import threading
+import tracemalloc
 import unittest
+import unittest.mock
 import urllib.error
 import urllib.request
+import zlib
 from http.server import ThreadingHTTPServer
+
+from PIL import Image
 
 # Garante path do repositório
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -26,6 +33,7 @@ from python.arena_pam import (
 )
 from python.arena_analyze import analyze, analyze_pure, analyze_numpy
 from python.arena_codecs import (
+    jxl_dimensions,
     parse_params,
     encode_image,
     decode_image,
@@ -196,6 +204,79 @@ class TestArenaCodecs(unittest.TestCase):
             with self.subTest(fmt=fmt):
                 encoded = encode_image(pam, parse_params(fmt, mode_str="lossless"))
                 self.assertEqual(decode_image(encoded, fmt).data, pam.data)
+
+    def test_decode_rejects_images_above_max_pixels(self):
+        pam = PamImage(16, 8, 3, "RGB", bytes(16 * 8 * 3))
+        for fmt, impl in [("png", "pure"), *((f, "pillow") for f in ("png", "jpeg", "webp", "avif", "jxl"))]:
+            with self.subTest(fmt=fmt, impl=impl):
+                data = encode_image(pam, parse_params(fmt, impl_str=impl))
+                with unittest.mock.patch.dict(os.environ, {"ARENA_MAX_PIXELS": "128"}):
+                    self.assertEqual(decode_image(data, fmt, impl).width, 16)
+                with unittest.mock.patch.dict(os.environ, {"ARENA_MAX_PIXELS": "127"}):
+                    with self.assertRaisesRegex(InvalidParamsError, "exceed limit"):
+                        decode_image(data, fmt, impl)
+
+    def test_jxl_limit_applies_before_the_plugin_decodes(self):
+        data = encode_image(PamImage(16, 8, 3, "RGB", bytes(384)), parse_params("jxl"))
+        with unittest.mock.patch.dict(os.environ, {"ARENA_MAX_PIXELS": "127"}):
+            with unittest.mock.patch("python.arena_codecs.Image.open") as image_open:
+                with self.assertRaises(InvalidParamsError):
+                    decode_image(data, "jxl")
+        image_open.assert_not_called()
+
+    def test_jxl_dimensions_match_the_encoded_image(self):
+        sizes = [(1, 1), (8, 8), (256, 256), (264, 8), (12, 10), (40, 30), (30, 20), (32, 18), (50, 40), (20, 10),
+                 (513, 7), (7, 513), (8200, 3)]
+        for width, height in sizes:
+            im = Image.new("RGB", (width, height))
+            for container in (False, True):
+                with self.subTest(width=width, height=height, container=container):
+                    buf = io.BytesIO()
+                    im.save(buf, format="JXL", effort=1, use_container=container)
+                    self.assertEqual(jxl_dimensions(buf.getvalue()), (width, height))
+
+    def test_jxl_dimensions_with_codestream_split_across_boxes(self):
+        codestream = encode_image(PamImage(16, 8, 3, "RGB", bytes(384)), parse_params("jxl"))
+        self.assertEqual(codestream[:2], b"\xff\x0a")
+
+        def box(kind, payload):
+            return struct.pack(">I", 8 + len(payload)) + kind + payload
+
+        data = (
+            box(b"JXL ", b"\r\n\x87\n")
+            + box(b"jxlp", struct.pack(">I", 0) + codestream[:3])
+            + box(b"jxlp", struct.pack(">I", 0x80000001) + codestream[3:])
+        )
+        self.assertEqual(jxl_dimensions(data), (16, 8))
+        for broken in (data[:12], data[:20], b"\xff\x0a", data[:12] + struct.pack(">I", 3) + b"jxlc"):
+            with self.assertRaises(InvalidParamsError):
+                jxl_dimensions(broken)
+
+    def test_pure_png_stops_inflating_at_the_declared_size(self):
+        def chunk(kind, payload):
+            return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload))
+
+        bomb = (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(bytes(64 * 1024 * 1024)))
+            + chunk(b"IEND", b"")
+        )
+        tracemalloc.start()
+        try:
+            decode_image(bomb, "png", "pure")
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+        self.assertLess(peak, 4 * 1024 * 1024)
+
+    def test_pure_png_rejects_truncated_stream(self):
+        png = encode_image(PamImage(8, 8, 3, "RGB", bytes(range(192))), parse_params("png", impl_str="pure"))
+        length = struct.unpack(">I", png[33:37])[0]
+        idat = png[41 : 41 + length - 4]
+        cut = png[:33] + struct.pack(">I", len(idat)) + b"IDAT" + idat + struct.pack(">I", zlib.crc32(b"IDAT" + idat))
+        with self.assertRaises(InvalidParamsError):
+            decode_image(cut, "png", "pure")
 
     def test_pure_png_roundtrip_rgb(self):
         p = parse_params("png", impl_str="pure", effort_str="4")
@@ -393,6 +474,36 @@ class TestArenaHTTPServer(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as cm:
             urllib.request.urlopen(req)
         self.assertEqual(cm.exception.code, 400)
+
+    def raw_request(self, request: bytes) -> bytes:
+        with socket.create_connection(("127.0.0.1", self.port), timeout=5) as conn:
+            conn.sendall(request)
+            response = b""
+            while part := conn.recv(65536):
+                response += part
+        return response
+
+    def test_negative_content_length_rejected_without_reading_the_body(self):
+        response = self.raw_request(b"POST /run?op=analyze HTTP/1.1\r\nHost: x\r\nContent-Length: -1\r\n\r\n")
+        self.assertIn(b" 400 ", response.split(b"\r\n")[0])
+
+    def test_request_text_cannot_inject_response_headers(self):
+        pam = encode_pam(PamImage(8, 8, 3, "RGB", bytes(192)))
+        bad_chunk = b"\x89PNG\r\n\x1a\n" + bytes(4) + b"\r\nX:" + b"\xff" * 4
+        cases = [
+            (b"op=x%0d%0aX-Injected:1", pam),
+            (b"op=analyze&impl=x%0d%0aX-Injected:1", pam),
+            (b"op=encode&format=png&mode=x%0d%0aX-Injected:1", pam),
+            (b"op=decode&format=png&impl=pure", bad_chunk),
+        ]
+        for query, body in cases:
+            with self.subTest(query=query):
+                response = self.raw_request(
+                    b"POST /run?%s HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n%s" % (query, len(body), body)
+                )
+                head = response.split(b"\r\n\r\n")[0]
+                self.assertIn(b" 400 ", head.split(b"\r\n")[0])
+                self.assertNotIn(b"\r\nX", head)
 
 
 if __name__ == "__main__":

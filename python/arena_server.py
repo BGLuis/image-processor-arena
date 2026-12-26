@@ -54,6 +54,11 @@ def get_max_body_bytes() -> int:
 class ArenaHTTPHandler(BaseHTTPRequestHandler):
     server_version = "ArenaPython/1.0"
 
+    def send_error(self, code, message=None, explain=None) -> None:
+        # O http.server põe `message` crua na linha de status: um CR/LF vindo da requisição injetaria headers.
+        # `explain` só aparece no corpo, já escapado.
+        super().send_error(code, explain=explain or message)
+
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
         if parsed.path == "/health":
@@ -78,6 +83,8 @@ class ArenaHTTPHandler(BaseHTTPRequestHandler):
         if content_length_str is not None:
             try:
                 content_length = int(content_length_str)
+                if content_length < 0:
+                    raise ValueError
                 if content_length > max_body_bytes:
                     self.send_error(
                         HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
@@ -108,6 +115,9 @@ class ArenaHTTPHandler(BaseHTTPRequestHandler):
 
         # Parsing de parâmetros da query string
         q_params = parse_qs(parsed.query)
+        if not all(value.isprintable() for values in q_params.values() for value in values):
+            self.send_error(HTTPStatus.BAD_REQUEST, "Control characters are not allowed in query parameters")
+            return
 
         def get_single(key: str, default: str = "") -> str:
             vals = q_params.get(key)
