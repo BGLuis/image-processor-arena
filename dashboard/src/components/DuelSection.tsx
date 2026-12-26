@@ -4,11 +4,6 @@ import React, { useState, useMemo } from 'react';
 import { Swords, ArrowLeftRight, HelpCircle, Check, Award } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
-const langColors: Record<string, string> = {
-  go: 'var(--lang-go)',
-  rust: 'var(--lang-rust)',
-};
-
 export default function DuelSection() {
   const { 
     longResults, 
@@ -16,7 +11,8 @@ export default function DuelSection() {
     duelImplA, 
     duelImplB, 
     setDuelImplA, 
-    setDuelImplB 
+    setDuelImplB,
+    languageOf
   } = useData();
 
   const [metricTab, setMetricTab] = useState<'speedup' | 'latency' | 'throughput' | 'bytes'>('speedup');
@@ -24,8 +20,9 @@ export default function DuelSection() {
   const implA = implementations.find(i => i.impl_id === duelImplA) || implementations[0];
   const implB = implementations.find(i => i.impl_id === duelImplB) || implementations[1];
 
-  const colorA = langColors[implA?.language] || '#E0703A';
-  const colorB = langColors[implB?.language] || '#25A3B5';
+  // No duelo a cor marca o lado (A ou B), como nos selos, e não a linguagem.
+  const colorA = 'var(--lang-2)';
+  const colorB = 'var(--lang-1)';
 
   // Compare results between Impl A and Impl B per task with exact p25-p75 overlap tie criterion
   const duelRows = useMemo(() => {
@@ -274,7 +271,7 @@ export default function DuelSection() {
             >
               {implementations.map(impl => (
                 <option key={impl.impl_id} value={impl.impl_id}>
-                  {impl.language.toUpperCase()} ({impl.tier} · {impl.toolchain} · {impl.lib})
+                  {languageOf(impl.language).label} ({impl.tier} · {impl.toolchain} · {impl.lib})
                 </option>
               ))}
             </select>
@@ -313,7 +310,7 @@ export default function DuelSection() {
             >
               {implementations.map(impl => (
                 <option key={impl.impl_id} value={impl.impl_id}>
-                  {impl.language.toUpperCase()} ({impl.tier} · {impl.toolchain} · {impl.lib})
+                  {languageOf(impl.language).label} ({impl.tier} · {impl.toolchain} · {impl.lib})
                 </option>
               ))}
             </select>
@@ -467,11 +464,11 @@ export default function DuelSection() {
             <div className="flex items-center gap-3 text-[11px] font-mono">
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C9501C] dark:bg-[#E0703A]" />
-                <span className="text-[var(--arena-text-secondary)]">A (Rust)</span>
+                <span className="text-[var(--arena-text-secondary)]">A ({implA && languageOf(implA.language).label})</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0086A3] dark:bg-[#25A3B5]" />
-                <span className="text-[var(--arena-text-secondary)]">B (Go)</span>
+                <span className="text-[var(--arena-text-secondary)]">B ({implB && languageOf(implB.language).label})</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-3 h-2 rounded-xs bg-[#9A7B00]/25 border border-[#9A7B00]/40" />

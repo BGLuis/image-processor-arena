@@ -4,18 +4,12 @@ import React, { useState, useMemo } from 'react';
 import { Scale, CheckCircle2, AlertCircle, Info, Sparkles } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
-const langColors: Record<string, string> = {
-  go: 'var(--lang-go)',
-  rust: 'var(--lang-rust)',
-};
-
 export default function TradeoffsSection() {
-  const { longResults, equalQuality } = useData();
+  const { longResults, equalQuality, implementations, duelImplA, duelImplB, languageOf } = useData();
 
   const [modeFilter, setModeFilter] = useState<'all' | 'lossy' | 'lossless'>('all');
   const [hoveredPoint, setHoveredPoint] = useState<any | null>(null);
 
-  // 25 tasks of encode and transcode
   const scatterData = useMemo(() => {
     return longResults.filter(r => {
       const isEncodeOrTranscode = r.op === 'encode' || r.op === 'transcode';
@@ -27,10 +21,8 @@ export default function TradeoffsSection() {
   }, [longResults, modeFilter]);
 
   // Coordinate scales for scatter plot (Dual logarithmic)
-  // X = bytes: 1000 to 200000 bytes (1 KB to 200 KB)
-  // Y = codec_median_ms: 0.5 to 1500 ms
-  const minBytes = 1000;
-  const maxBytes = 220000;
+  const minBytes = 500;
+  const maxBytes = 300000;
   const minTime = 0.4;
   const maxTime = 1400;
 
@@ -62,6 +54,19 @@ export default function TradeoffsSection() {
     // Y inverted in SVG (top is high time, bottom is low time)
     return padTop + plotHeight - ((log - logMinTime) / (logMaxTime - logMinTime)) * plotHeight;
   };
+
+  const plottedTasks = new Set(scatterData.map(d => d.task_id)).size;
+
+  // Só o par do duelo recebe cor: com muitas linguagens, uma cor para cada vira ruído.
+  const pointColor = (implId: string) =>
+    implId === duelImplA ? 'var(--lang-2)' : implId === duelImplB ? 'var(--lang-1)' : 'var(--arena-border-strong)';
+  const isDuelist = (implId: string) => implId === duelImplA || implId === duelImplB;
+  const paintOrder = [...scatterData].sort((a, b) => Number(isDuelist(a.impl_id)) - Number(isDuelist(b.impl_id)));
+  const labelOfImpl = (implId: string) => {
+    const impl = implementations.find(i => i.impl_id === implId);
+    return impl ? languageOf(impl.language).label : '–';
+  };
+  const otherCount = implementations.filter(i => !isDuelist(i.impl_id)).length;
 
   // Center crosshair dividing into 4 quadrants: median bytes ~ 25 KB, median time ~ 35 ms
   const crosshairBytes = 25000;
@@ -96,7 +101,7 @@ export default function TradeoffsSection() {
               modeFilter === 'all' ? 'bg-[var(--arena-canvas)] text-[var(--arena-text-primary)] font-bold shadow-xs' : 'text-[var(--arena-text-secondary)] hover:text-[var(--arena-text-primary)]'
             }`}
           >
-            Todas (25 tarefas)
+            Todas
           </button>
           <button
             onClick={() => setModeFilter('lossy')}
@@ -126,7 +131,7 @@ export default function TradeoffsSection() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-[var(--arena-text-primary)]">
-                Dispersão Tempo × Tamanho (25 Tarefas de Encode)
+                Dispersão Tempo × Tamanho ({plottedTasks} tarefas de encode e transcode)
               </h3>
               <span className="text-[10px] font-mono text-[var(--arena-text-muted)]">
                 Eixos duplamente logarítmicos
@@ -240,7 +245,7 @@ export default function TradeoffsSection() {
                 </text>
 
                 {/* Scatter Dots */}
-                {scatterData.map((d, idx) => {
+                {paintOrder.map((d, idx) => {
                   const cx = getX(d.bytes);
                   const cy = getY(d.codec_median_ms);
                   const isHovered = hoveredPoint?.task_id === d.task_id && hoveredPoint?.impl_id === d.impl_id;
@@ -251,7 +256,7 @@ export default function TradeoffsSection() {
                       cx={cx}
                       cy={cy}
                       r={isHovered ? 5.5 : 3.5}
-                      style={{ fill: langColors[d.language] || 'var(--lang-rust)' }}
+                      style={{ fill: pointColor(d.impl_id) }}
                       className="cursor-pointer transition-all hover:stroke-[var(--arena-canvas)] hover:stroke-2 opacity-85 hover:opacity-100"
                       onMouseEnter={() => setHoveredPoint(d)}
                       onMouseLeave={() => setHoveredPoint(null)}
@@ -267,7 +272,7 @@ export default function TradeoffsSection() {
                     {hoveredPoint.task}
                   </div>
                   <div className="text-[11px] text-[var(--arena-text-secondary)] mt-0.5">
-                    {hoveredPoint.language.toUpperCase()} ({hoveredPoint.tier} · {hoveredPoint.lib})
+                    {languageOf(hoveredPoint.language).label} ({hoveredPoint.tier} · {hoveredPoint.lib})
                   </div>
                   <div className="mt-2 pt-1.5 border-t border-[var(--arena-border)]/60 grid grid-cols-2 gap-2 text-[10px]">
                     <div>
@@ -297,11 +302,16 @@ export default function TradeoffsSection() {
           <div className="mt-4 pt-3 border-t border-[var(--arena-border)]/60 flex items-center justify-between text-[11px] font-mono text-[var(--arena-text-muted)]">
             <div className="flex items-center gap-4">
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#C9501C] dark:bg-[#E0703A]" /> Rust
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: pointColor(duelImplA) }} /> A · {labelOfImpl(duelImplA)}
               </span>
               <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-[#0086A3] dark:bg-[#25A3B5]" /> Go
+                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: pointColor(duelImplB) }} /> B · {labelOfImpl(duelImplB)}
               </span>
+              {otherCount > 0 && (
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[var(--arena-border-strong)]" /> outras ({otherCount})
+                </span>
+              )}
             </div>
             <span>{scatterData.length} pontos plotados</span>
           </div>
@@ -320,7 +330,7 @@ export default function TradeoffsSection() {
                 </h3>
               </div>
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#2E8B3E]/15 text-[#2E8B3E] dark:text-[#3DD68C] font-semibold border border-[#2E8B3E]/30">
-                4 Tarefas Calibradas
+                Go × Rust · {equalQuality.length} tarefas
               </span>
             </div>
             <p className="text-xs text-[var(--arena-text-secondary)] mb-4">

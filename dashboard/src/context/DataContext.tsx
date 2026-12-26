@@ -7,11 +7,18 @@ import type {
   EqualQualityComparison, 
   FilterState,
   LongBenchmarkResult,
-  ImplementationSummary
+  ImplementationSummary,
+  LanguageInfo
 } from '../types';
 import { getDuckDB, queryDuckDB } from '../lib/duckdb/duckdbClient';
 
+// Além de 8 matizes ninguém distingue mais as cores: da nona linguagem em diante só o nome identifica.
+const LANGUAGE_COLORS = 8;
+
 export interface DataContextValue {
+  languages: LanguageInfo[];
+  languageOf: (id: string) => LanguageInfo;
+  taskCount: number;
   longResults: LongBenchmarkResult[];
   filteredResults: LongBenchmarkResult[];
   implementations: ImplementationSummary[];
@@ -122,6 +129,21 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  const languages = useMemo<LanguageInfo[]>(
+    () => (metadata?.languages ?? []).map((lang, i) => ({
+      ...lang,
+      color: i < LANGUAGE_COLORS ? `var(--lang-${i + 1})` : 'var(--arena-text-muted)',
+    })),
+    [metadata]
+  );
+
+  const languageOf = useCallback(
+    (id: string) => languages.find(l => l.id === id) ?? { id, label: id, color: 'var(--arena-text-muted)' },
+    [languages]
+  );
+
+  const taskCount = useMemo(() => new Set(longResults.map(r => r.task_id)).size, [longResults]);
+
   // Compute implementations summary
   const implementations = useMemo<ImplementationSummary[]>(() => {
     if (!longResults.length) return [];
@@ -170,12 +192,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
       }
       const item = map.get(r.impl_id)!;
       item.rel_times.push(r.rel_time);
-      if (r.winner) {
-        if ((r.language.toLowerCase() === 'rust' && r.winner === 'Rust') || 
-            (r.language.toLowerCase() === 'go' && r.winner === 'Go')) {
-          item.wins += 1;
-        }
-      } else if (r.rel_time <= 1.01) {
+      if (r.winner === r.language) {
         item.wins += 1;
       }
       if (podiumSet.has(`${r.task_id}:${r.impl_id}`)) {
@@ -212,13 +229,14 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
         wins: item.wins,
         podiums: item.podiums,
         coverage: item.rel_times.length,
-        total_tasks: 34,
+        total_tasks: tasksMap.size,
         p25,
         p75
       });
     }
 
-    list.sort((a, b) => a.score - b.score);
+    // Médias sobre tarefas diferentes não são comparáveis: cobertura parcial vai para depois da completa.
+    list.sort((a, b) => b.coverage - a.coverage || a.score - b.score);
     list.forEach((item, index) => {
       item.rank = index + 1;
     });
@@ -372,31 +390,28 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
           const best = matching.sort((a, b) => a.codec_median_ms - b.codec_median_ms)[0];
           return {
             op,
-            language: best?.language || 'rust',
-            tier: best?.tier || 'accelerated',
-            toolchain: best?.toolchain || 'stable',
-            lib: best?.lib || 'padrão',
+            language: best?.language,
+            tier: best?.tier,
+            toolchain: best?.toolchain,
+            lib: best?.lib,
             score: 1.00
           };
         });
       } else if (lower.includes('order by language')) {
-        rows = ['rust', 'go'].map(lang => {
-          const items = implementations.filter(i => i.language === lang);
-          return {
-            language: lang,
-            tier: items[0]?.tier || 'accelerated',
-            score: items[0]?.score || (lang === 'rust' ? 1.23 : 3.28),
-            tasks: 34
-          };
-        });
+        rows = implementations.map(i => ({
+          language: i.language,
+          tier: i.tier,
+          score: i.score,
+          tasks: i.coverage
+        }));
       } else if (lower.includes('format')) {
         rows = [
-          { format: 'jxl', op: 'encode', mode: 'lossless', supported_impls: 2 },
-          { format: 'avif', op: 'encode', mode: 'lossy', supported_impls: 2 },
-          { format: 'webp', op: 'encode', mode: 'lossless', supported_impls: 2 },
-          { format: 'jpeg', op: 'decode', mode: 'lossy', supported_impls: 2 },
-          { format: 'png', op: 'encode', mode: 'lossless', supported_impls: 2 },
-          { format: 'pam', op: 'analyze', mode: 'lossless', supported_impls: 2 },
+          { format: 'jxl', op: 'encode', mode: 'lossless', supported_impls: implementations.length },
+          { format: 'avif', op: 'encode', mode: 'lossy', supported_impls: implementations.length },
+          { format: 'webp', op: 'encode', mode: 'lossless', supported_impls: implementations.length },
+          { format: 'jpeg', op: 'decode', mode: 'lossy', supported_impls: implementations.length },
+          { format: 'png', op: 'encode', mode: 'lossless', supported_impls: implementations.length },
+          { format: 'pam', op: 'analyze', mode: 'lossless', supported_impls: implementations.length },
         ];
       } else {
         rows = implementations.slice(0, 5).map(i => ({
@@ -417,6 +432,9 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <DataContext.Provider value={{
+      languages,
+      languageOf,
+      taskCount,
       longResults,
       filteredResults,
       implementations,

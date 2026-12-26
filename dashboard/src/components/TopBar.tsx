@@ -6,7 +6,7 @@ import { useData } from '../context/DataContext';
 import { useTheme } from '../context/ThemeContext';
 
 export default function TopBar() {
-  const { isDbReady, initError } = useData();
+  const { isDbReady, initError, languages } = useData();
   const { theme, setTheme } = useTheme();
 
   const scrollToSection = (id: string) => {
@@ -46,11 +46,12 @@ export default function TopBar() {
             </div>
 
             {/* Language dots */}
-            <div className="hidden sm:flex items-center gap-1.5 pl-1 text-[var(--arena-text-secondary)] text-xs">
-              <span className="w-2 h-2 rounded-full bg-[#0086A3] dark:bg-[#25A3B5]" title="Go" />
-              <span className="w-2 h-2 rounded-full bg-[#C9501C] dark:bg-[#E0703A]" title="Rust" />
+            <div className="hidden sm:flex lg:hidden 2xl:flex items-center gap-1.5 pl-1 whitespace-nowrap text-[var(--arena-text-secondary)] text-xs">
+              {languages.slice(0, 8).map(lang => (
+                <span key={lang.id} className="w-2 h-2 rounded-full" style={{ backgroundColor: lang.color }} title={lang.label} />
+              ))}
               <span className="ml-1 text-[11px] font-mono text-[var(--arena-text-muted)]">
-                2 linguagens · 2 implementações · zero FFI no núcleo
+                {languages.length} linguagens
               </span>
             </div>
           </div>
@@ -62,7 +63,7 @@ export default function TopBar() {
             <button
               key={item.id}
               onClick={() => scrollToSection(item.id)}
-              className="px-2.5 py-1 rounded-md text-[var(--arena-text-secondary)] hover:text-[var(--arena-text-primary)] hover:bg-[var(--arena-surface)] transition-colors cursor-pointer"
+              className="px-2.5 py-1 rounded-md whitespace-nowrap text-[var(--arena-text-secondary)] hover:text-[var(--arena-text-primary)] hover:bg-[var(--arena-surface)] transition-colors cursor-pointer"
             >
               {item.label}
             </button>

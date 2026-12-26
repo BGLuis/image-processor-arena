@@ -6,7 +6,7 @@ export interface LongBenchmarkResult {
   mode: 'lossy' | 'lossless' | string;
   image: string;
   mp: number;
-  language: 'rust' | 'go' | string;
+  language: string;
   tier: 'portable' | 'accelerated' | 'hybrid' | string;
   toolchain: string;
   lib: string;
@@ -18,6 +18,12 @@ export interface LongBenchmarkResult {
   psnr_db: number | null;
   rel_time: number;
   winner?: string;
+}
+
+export interface LanguageInfo {
+  id: string;
+  label: string;
+  color: string;
 }
 
 export interface ImplementationSummary {
@@ -148,6 +154,7 @@ export interface MetadataInfo {
     ties_percentage: number;
     global_geomean: number | null;
   };
+  languages: { id: string; label: string }[];
   filters_options: {
     formats: string[];
     ops: string[];

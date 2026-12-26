@@ -4,13 +4,8 @@ import React, { useState, useMemo } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useData } from '../context/DataContext';
 
-const langColors: Record<string, string> = {
-  go: 'var(--lang-go)',
-  rust: 'var(--lang-rust)',
-};
-
 export default function HeatmapSection() {
-  const { longResults, implementations } = useData();
+  const { longResults, implementations, languageOf } = useData();
   const [showValues, setShowValues] = useState(true);
   const [tooltip, setTooltip] = useState<{
     text: string;
@@ -19,7 +14,6 @@ export default function HeatmapSection() {
     y: number;
   } | null>(null);
 
-  // Implementations sorted by rank (Rust and Go)
   const columns = useMemo(() => {
     return [...implementations].sort((a, b) => a.rank - b.rank);
   }, [implementations]);
@@ -203,7 +197,7 @@ export default function HeatmapSection() {
 
         {/* Heatmap Table */}
         <div className="overflow-x-auto border border-[var(--arena-border)] rounded-lg bg-[var(--arena-canvas)]">
-          <table className="w-full text-left border-collapse table-fixed min-w-[640px]">
+          <table className="w-full text-left border-collapse table-fixed" style={{ minWidth: `${20 + columns.length * 7}rem` }}>
             
             {/* Table Header */}
             <thead>
@@ -212,8 +206,7 @@ export default function HeatmapSection() {
                   Tarefa
                 </th>
                 {columns.map(col => {
-                  const color = langColors[col.language] || 'var(--lang-rust)';
-                  const langName = col.language === 'rust' ? 'Rust' : 'Go';
+                  const { color, label: langName } = languageOf(col.language);
                   return (
                     <th key={col.impl_id} className="w-28 sm:w-36 py-2 px-2 text-center">
                       <div className="flex flex-col items-center">
@@ -266,7 +259,7 @@ export default function HeatmapSection() {
                         return (
                           <td key={col.impl_id} className="py-1 px-1.5 text-center">
                             <div
-                              onMouseEnter={(e) => handleMouseEnter(e, t.task, `${col.language === 'rust' ? 'Rust' : 'Go'} (${col.lib})`, cell)}
+                              onMouseEnter={(e) => handleMouseEnter(e, t.task, `${languageOf(col.language).label} (${col.lib})`, cell)}
                               onMouseLeave={() => setTooltip(null)}
                               className={`w-full h-7 rounded-sm flex items-center justify-center text-[10px] font-mono transition-transform hover:scale-105 cursor-default ${className}`}
                             >

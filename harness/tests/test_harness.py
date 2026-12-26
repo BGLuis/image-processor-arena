@@ -603,17 +603,38 @@ class TierAndMultiImplTests(unittest.TestCase):
 
 
 class DashboardDataTests(unittest.TestCase):
-    def test_summary_comes_from_the_results(self):
-        results = [
-            {"go": {"codec_ms": stats(go_ms)}, "rust": {"codec_ms": stats(rust_ms)}}
-            for go_ms, rust_ms in ((80.0, 10.0), (10.0, 20.0))
-        ]
+    @staticmethod
+    def task(**engines):
+        return {"task": "t", "op": "encode", "format": "png", "mode": "lossless", "image": "i", "mp": 1.0,
+                "metric": "codec_ms", **engines}
+
+    @staticmethod
+    def prepare(results, **metadata):
         with tempfile.TemporaryDirectory() as d:
             src = os.path.join(d, "benchmark_results.json")
             with open(src, "w") as f:
-                json.dump({"metadata": {"iterations": 7}, "results": results}, f)
+                json.dump({"metadata": metadata, "results": results}, f)
             subprocess.run([sys.executable, PREPARE_DASHBOARD, src, d + "/out"], check=True, stdout=subprocess.DEVNULL)
-            metadata = json.loads(read_bytes(d + "/out/metadata.json"))
+            return json.loads(read_bytes(d + "/out/metadata.json")), json.loads(read_bytes(d + "/out/results.json"))
+
+    def test_every_measured_engine_reaches_the_site(self):
+        slow, fast = {"codec_ms": stats(20.0)}, {"codec_ms": stats(5.0)}
+        metadata, rows = self.prepare([
+            self.task(go=slow, rust=slow, cpp=fast, python={"supported": False}),
+            self.task(go=slow, rust=fast, cpp=fast, python=slow),
+        ])
+        self.assertEqual([lang["id"] for lang in metadata["languages"]], ["go", "rust", "cpp", "python"])
+        self.assertEqual([(r["task_id"], r["language"]) for r in rows],
+                         [(1, "go"), (1, "rust"), (1, "cpp"), (2, "go"), (2, "rust"), (2, "cpp"), (2, "python")])
+        self.assertEqual([r["winner"] for r in rows], ["cpp"] * 3 + ["empate"] * 4)
+        self.assertEqual([r["rel_time"] for r in rows[:3]], [4.0, 4.0, 1.0])
+
+    def test_summary_comes_from_the_results(self):
+        results = [
+            self.task(go={"codec_ms": stats(go_ms)}, rust={"codec_ms": stats(rust_ms)})
+            for go_ms, rust_ms in ((80.0, 10.0), (10.0, 20.0))
+        ]
+        metadata, _ = self.prepare(results, iterations=7)
         self.assertEqual(metadata["summary"]["global_geomean"], 2.0)
         self.assertEqual(metadata["iterations"], 7)
 
